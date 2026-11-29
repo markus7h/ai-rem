@@ -7,6 +7,10 @@ Der Publish-Workflow ruft das zweimal auf:
     changelog.py latest 3            → die jüngsten 3 Versionen (Docker-Hub-Block)
     changelog.py verify v0.8.22 v0.8.21 [bis]
                                      → fehlt ein gemergter PR im Abschnitt? (rc=1)
+    changelog.py release 1.15.2 [YYYY-MM-DD]
+                                     → [Unreleased] wird zu 1.15.2: Überschrift,
+                                       Compare-Links, VERSION in server.py und
+                                       README-Anker in einem Rutsch (rc=1 bei Fehler)
 
 Ohne passenden Abschnitt bleibt die Ausgabe leer und der Workflow fällt auf
 `gh release --generate-notes` zurück — ein vergessener Eintrag darf das Release
@@ -95,10 +99,75 @@ def verify(version: str, seit: str, bis: str = "HEAD") -> list[str]:
     return [nr for nr in _merged_prs(seit, bis) if nr not in genannt]
 
 
+def release(neu: str, datum: str, root: Path = ROOT) -> None:
+    """Setzt alle Stellen, die tests/test_changelog.py pro Release prüft — von Hand
+    ging beim Release regelmäßig eine davon verloren (v1.15.1: Link-Definition).
+    Schreibt erst, wenn jede Ersetzung getroffen hat; sonst ValueError."""
+    neu = neu.lstrip("v")
+    pfad = root / "CHANGELOG.md"
+    text = pfad.read_text(encoding="utf-8")
+    link = re.search(r"^\[Unreleased\]:\s*(\S+)/compare/v(\S+?)\.\.\.HEAD\s*$", text, re.M)
+    if not link:
+        raise ValueError("[Unreleased]-Link fehlt oder hat ein fremdes Format")
+    repo, alt = link.group(1), link.group(2)
+    if tuple(map(int, neu.split("."))) <= tuple(map(int, alt.split("."))):
+        raise ValueError(f"{neu} ist nicht größer als {alt}")
+    if f"## [{neu}]" in text:
+        raise ValueError(f"Abschnitt {neu} gibt es schon")
+    abschnitte = _sections(text)
+    if not abschnitte or abschnitte[0][0] != "Unreleased" or not abschnitte[0][2]:
+        raise ValueError("unter [Unreleased] steht nichts")
+
+    text = text.replace("## [Unreleased]\n", f"## [Unreleased]\n\n## [{neu}] – {datum}\n", 1)
+    text = text.replace(link.group(0), f"[Unreleased]: {repo}/compare/v{neu}...HEAD\n"
+                        f"[{neu}]: {repo}/compare/v{alt}...v{neu}", 1)
+    dateien = {pfad: text}
+
+    server = root / "server.py"
+    src, n = re.subn(r'^VERSION\s*=\s*["\'][^"\']+["\']', f'VERSION = "{neu}"',
+                     server.read_text(encoding="utf-8"), count=1, flags=re.M)
+    if not n:
+        raise ValueError("VERSION-Zeile in server.py nicht gefunden")
+    dateien[server] = src
+
+    for name in ("README.md", "README.de.md"):
+        readme = root / name
+        inhalt = readme.read_text(encoding="utf-8")
+        kopf, n = re.subn(rf"\bv{re.escape(alt)}\b", f"v{neu}", inhalt[:600])
+        if f"releases/tag/v{neu}" not in kopf:
+            raise ValueError(f"Versionsanker v{alt} im Kopf von {name} nicht gefunden")
+        dateien[readme] = kopf + inhalt[600:]
+
+    for datei, inhalt in dateien.items():
+        datei.write_text(inhalt, encoding="utf-8")
+
+
 def main() -> int:
-    if len(sys.argv) < 2 or sys.argv[1] not in ("section", "latest", "verify"):
+    if len(sys.argv) < 2 or sys.argv[1] not in ("section", "latest", "verify", "release"):
         print(__doc__, file=sys.stderr)
         return 2
+    if sys.argv[1] == "release":
+        if len(sys.argv) < 3:
+            print("release braucht eine Version", file=sys.stderr)
+            return 2
+        import datetime
+        try:
+            release(sys.argv[2], sys.argv[3] if len(sys.argv) > 3
+                    else datetime.date.today().isoformat())
+        except ValueError as e:
+            print(f"release abgebrochen, nichts geschrieben: {e}", file=sys.stderr)
+            return 1
+        neu = sys.argv[2].lstrip("v")
+        print(f"v{neu} gesetzt.")
+        # Dieselbe Prüfung wie der changelog-entry-Job im Release-PR — hier statt erst in CI.
+        letzter = re.search(r"compare/v(\S+?)\.\.\.v" + re.escape(neu),
+                            CHANGELOG.read_text(encoding="utf-8")).group(1)
+        fehlend = verify(neu, f"v{letzter}")
+        if fehlend:
+            print("Noch nicht im Abschnitt (der Release-PR wird rot): "
+                  + ", ".join("#" + n for n in fehlend), file=sys.stderr)
+            return 1
+        return 0
     if not CHANGELOG.exists():
         return 0  # kein Changelog → leere Ausgabe, Workflow nutzt den Fallback
     if sys.argv[1] == "section":
