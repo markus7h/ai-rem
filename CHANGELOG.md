@@ -15,6 +15,8 @@ German).
 
 ## [Unreleased]
 
+## [1.15.1] – 2026-11-29
+
 ### Fixed
 
 - **`CONTEXT_PREF_LIMIT` from the `.env` reaches the container:** `docker-compose.yml`
