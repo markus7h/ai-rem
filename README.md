@@ -1,6 +1,6 @@
 # ai-rem — Knowledge Graph Memory for AI coding agents
 
-> This documentation describes **[v1.15.0](https://github.com/markus7h/ai-rem/releases/tag/v1.15.0)**.
+> This documentation describes **[v1.15.1](https://github.com/markus7h/ai-rem/releases/tag/v1.15.1)**.
 > **v1.0.0 replaces the archived [Kuzu](https://github.com/kuzudb/kuzu) with
 > [LadybugDB](https://github.com/LadybugDB/ladybug).** The database file formats are **not**
 > compatible: upgrading from v0.8.x runs through `scripts/migrate.py` — see
@@ -429,3 +429,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for how to contribute.
 
 - [tools-registry](https://github.com/markus7h/tools-registry) — MCP server exposing small scripts as tools via a central registry. ai-rem tracks a `Tool` entity per script (the `ai_rem_entity` convention) so the catalog stays discoverable.
 - [mykeyvault](https://github.com/markus7h/mykeyvault) — self-hosted secrets vault (Vaultwarden + REST/MCP). ai-rem deliberately stores **no secrets**; credentials live in mykeyvault instead.
+
+## License
+
+[MIT](LICENSE)
