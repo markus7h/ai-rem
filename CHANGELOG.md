@@ -21,7 +21,7 @@ German).
   step — heading with date, both compare links, `VERSION` in `server.py` and the version
   anchor in both READMEs — and then runs the same PR-completeness check as the release PR.
   v1.15.0 and v1.15.1 each went red in CI because one of these spots was edited by hand
-  and missed (#PRNR).
+  and missed (#233).
 
 ## [1.15.1] – 2026-11-29
 
