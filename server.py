@@ -173,7 +173,7 @@ def _backup_key() -> Optional[bytes]:
     """Passphrase-bytes für die Backup-Verschlüsselung, oder None (= Klartext)."""
     return AI_REM_BACKUP_KEY.encode("utf-8") if AI_REM_BACKUP_KEY else None
 
-# Browser-Login (Web-UI): /login setzt ein HttpOnly/Secure/SameSite=Strict-Cookie,
+# Browser-Login (Web-UI): /login setzt ein HttpOnly/Secure/SameSite=Lax-Cookie,
 # das die AuthMiddleware zusätzlich zum Bearer akzeptiert. Der Cookie-Wert ist NICHT
 # der rohe Token, sondern ein davon abgeleiteter, UI-gescopeter Wert — so liegt der
 # /mcp-Bearer nie im Browser, und bei Token-Rotation wird der Cookie automatisch
@@ -2114,7 +2114,7 @@ async def login_post(request: Request) -> Response:
         resp = RedirectResponse(_safe_next(next_url), status_code=302)
         resp.set_cookie(
             _UI_COOKIE, _ui_session_value(token), max_age=_UI_COOKIE_TTL,
-            path="/", httponly=True, secure=True, samesite="strict",
+            path="/", httponly=True, secure=True, samesite="lax",  # Strict verwirft das Cookie bei Links von fremden Seiten → ständig Login
         )
         return resp
     await asyncio.sleep(0.5)  # milde Brute-Force-Bremse (Token hat 256 Bit Entropie)

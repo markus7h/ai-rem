@@ -15,7 +15,7 @@ refuses to start. A request is authorized if **any** of these holds:
 
 A browser cannot set an `Authorization` header when navigating, so the Web UI
 uses a cookie. Open `/login`, enter the API token once, and the server sets an
-**HttpOnly, Secure, SameSite=Strict** cookie that authorizes `/ui` and its
+**HttpOnly, Secure, SameSite=Lax** cookie that authorizes `/ui` and its
 `/api/*` calls; `/logout` clears it. The cookie value is **not** the raw token
 but a derived, UI-scoped value (`HMAC-SHA256(token, "ai-rem-ui-session")`), so the
 `/mcp` Bearer never reaches the browser and the session auto-invalidates when the

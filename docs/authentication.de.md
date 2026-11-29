@@ -15,7 +15,7 @@ er nicht. Ein Request ist autorisiert, wenn **eine** Bedingung gilt:
 
 Ein Browser kann beim Navigieren keinen `Authorization`-Header setzen, daher nutzt
 die Web-UI ein Cookie. `/login` öffnen, den API-Token einmal eingeben — der Server
-setzt ein **HttpOnly-, Secure-, SameSite=Strict-**Cookie, das `/ui` und dessen
+setzt ein **HttpOnly-, Secure-, SameSite=Lax-**Cookie, das `/ui` und dessen
 `/api/*`-Calls autorisiert; `/logout` löscht es. Der Cookie-Wert ist **nicht** der
 rohe Token, sondern ein abgeleiteter, UI-gescopeter Wert
 (`HMAC-SHA256(token, "ai-rem-ui-session")`) — so liegt der `/mcp`-Bearer nie im

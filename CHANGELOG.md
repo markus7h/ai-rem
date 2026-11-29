@@ -22,6 +22,10 @@ German).
   default 15 while the deployment set 26 — `/prefs` drew its cut-off line at 15 and
   `memory_get_context` dropped six of 21 pinned preferences, per-prompt routines still got
   all of them (#226).
+- **Web UI no longer asks for the token over and over:** the login cookie was
+  `SameSite=Strict`, so the browser dropped it whenever ai-rem was opened from a link on
+  another site or app, and every such visit landed on `/login`. It is now `SameSite=Lax`:
+  sent on normal top-level navigation, still withheld on cross-site POSTs.
 
 ## [1.15.0] – 2026-11-22
 

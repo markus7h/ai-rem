@@ -27,6 +27,11 @@ def _scenario() -> None:
                        headers={**xff, "Authorization": "Bearer admin-token"})
     anon = TestClient(app, base_url="https://testserver", headers=xff)
 
+    # UI-Login-Cookie: Lax, sonst fehlt es bei Links von fremden Seiten (ständig /login)
+    r = TestClient(app, base_url="https://testserver", headers=xff).post(
+        "/login", data={"token": "admin-token"}, follow_redirects=False)
+    assert r.status_code == 302 and "samesite=lax" in r.headers["set-cookie"].lower(), r.headers
+
     # anna koppeln: nur der Admin darf für einen anderen Nutzer freigeben
     s = anon.post("/api/pair/start", json={"device": "annas-laptop"}).json()
     # Unbekannter Name: erst Rückfrage (409), angelegt wird erst mit create_user
