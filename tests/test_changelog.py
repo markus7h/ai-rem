@@ -101,3 +101,36 @@ def test_readme_versionsanker_zeigt_auf_die_aktuelle_version():
         assert anker, f"kein Versionsanker im Kopf von {name}"
         assert anker.group(1) == version, (
             f"{name} nennt v{anker.group(1)}, server.py sagt {version}")
+
+
+def test_release_setzt_alle_geprueften_stellen(tmp_path):
+    """`changelog.py release` auf einer Kopie — danach muessen dieselben Pruefungen
+    wie oben gruen sein, sonst vergisst der Befehl genau das, wofuer es ihn gibt."""
+    import importlib.util
+    import shutil
+    for name in ("CHANGELOG.md", "server.py", "README.md", "README.de.md"):
+        shutil.copy(os.path.join(ROOT, name), tmp_path / name)
+    spec = importlib.util.spec_from_file_location("changelog", SCRIPT)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+
+    text = (tmp_path / "CHANGELOG.md").read_text(encoding="utf-8")
+    alt = re.search(r"compare/v(\S+?)\.\.\.HEAD", text).group(1)
+    neu = "99.0.0"
+    if not mod._sections(text)[0][2]:  # leeres [Unreleased] → Eintrag fuer den Test
+        text = text.replace("## [Unreleased]\n", "## [Unreleased]\n\n- Testeintrag\n", 1)
+        (tmp_path / "CHANGELOG.md").write_text(text, encoding="utf-8")
+    mod.release(neu, "2099-01-01", root=tmp_path)
+
+    text = (tmp_path / "CHANGELOG.md").read_text(encoding="utf-8")
+    assert re.search(rf"^## \[Unreleased\]\n\n## \[{neu}\] – 2099-01-01$", text, re.M)
+    assert f"[Unreleased]: https://github.com/markus7h/ai-rem/compare/v{neu}...HEAD" in text
+    assert f"[{neu}]: https://github.com/markus7h/ai-rem/compare/v{alt}...v{neu}" in text
+    assert f'VERSION = "{neu}"' in (tmp_path / "server.py").read_text(encoding="utf-8")
+    for name in ("README.md", "README.de.md"):
+        kopf = (tmp_path / name).read_text(encoding="utf-8")[:600]
+        assert f"releases/tag/v{neu}" in kopf and f"v{alt}" not in kopf, name
+
+    import pytest
+    with pytest.raises(ValueError):  # zweites Mal: Unreleased ist leer
+        mod.release("99.0.1", "2099-01-02", root=tmp_path)

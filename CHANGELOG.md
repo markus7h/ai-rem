@@ -15,6 +15,14 @@ German).
 
 ## [Unreleased]
 
+### Added
+
+- **`scripts/changelog.py release X.Y.Z`:** turns `[Unreleased]` into the new version in one
+  step — heading with date, both compare links, `VERSION` in `server.py` and the version
+  anchor in both READMEs — and then runs the same PR-completeness check as the release PR.
+  v1.15.0 and v1.15.1 each went red in CI because one of these spots was edited by hand
+  and missed (#233).
+
 ## [1.15.1] – 2026-11-29
 
 ### Fixed
@@ -23,11 +31,23 @@ German).
   forwarded only `DISCOVER_ROUTINES_LIMIT`, so the context limit silently stayed on the code
   default 15 while the deployment set 26 — `/prefs` drew its cut-off line at 15 and
   `memory_get_context` dropped six of 21 pinned preferences, per-prompt routines still got
-  all of them (#226).
+  all of them (#226, #227).
 - **Web UI no longer asks for the token over and over:** the login cookie was
   `SameSite=Strict`, so the browser dropped it whenever ai-rem was opened from a link on
   another site or app, and every such visit landed on `/login`. It is now `SameSite=Lax`:
-  sent on normal top-level navigation, still withheld on cross-site POSTs.
+  sent on normal top-level navigation, still withheld on cross-site POSTs (#231).
+
+### Changed
+
+- Dependency bumps: `fastmcp` 4.2.1 → 4.2.6 (#229), `pyyaml` 6.0.3 → 6.0.4 (#230).
+
+### Docs
+
+- **`CONTRIBUTING.md`:** changelog duty, local checks, commit format and release flow;
+  linked from the README (#224).
+- **`SECURITY.md`, PR template and bug issue form:** vulnerabilities go through GitHub
+  private vulnerability reporting; the PR checklist covers test, changelog and secrets; the
+  bug form asks for version, frontend and `ai-rem status` (#225).
 
 ## [1.15.0] – 2026-11-22
 
