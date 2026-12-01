@@ -477,7 +477,7 @@ AI_REM_CLI_SRC = _pkg_text("bin/ai-rem")
 # /manifest (tests/test_client_manifest.py haengt an CLI_LIB_FILES, nicht an der Liste).
 CLI_LIB_FILES: dict[str, str] = {}
 for _lib_name in ("__init__.py", "mcp_client.py", "extractor.py", "extractor_heuristic.py",
-                  "keychain.py", "origin.py"):
+                  "keychain.py", "origin.py", "redact.py"):
     try:
         CLI_LIB_FILES[_lib_name] = _pkg_text("lib/" + _lib_name)
     except FileNotFoundError:
