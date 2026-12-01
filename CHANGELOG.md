@@ -15,6 +15,8 @@ German).
 
 ## [Unreleased]
 
+## [1.15.2] – 2026-12-01
+
 ### Added
 
 - **`scripts/changelog.py release X.Y.Z`:** turns `[Unreleased]` into the new version in one
@@ -29,11 +31,11 @@ German).
   `llm_api_key` to every paired user, so anyone with a device token could read the server's
   gateway key. New `AI_REM_CLIENT_LLM=all|admin|off` (default `all`, as before) limits who
   gets them; the server keeps using both for the cleanup. `AI_REM_CLIENT_LLM_API_KEY` serves
-  clients a separate key instead of the server's (#234).
+  clients a separate key instead of the server's (#234, #235).
 - **Loopback trust can be switched off:** loopback requests without `X-Forwarded-For` counted
   as admin without a token. `AI_REM_TRUST_LOOPBACK=false` turns that off, so processes inside
   the container need a token too; public paths such as `/health` stay open. Default `true`,
-  as before (#236).
+  as before (#236, #237).
 
 ## [1.15.1] – 2026-11-29
 
@@ -1387,7 +1389,8 @@ the new instance recomputes them.
 - Compose network moved to IPv6 (`fd00:24:9:68::/64`, routed) (#76) and dual-stack
   bind instead of `uvicorn(host=…)`, with `HOST` now defaulting to `::` (#75).
 
-[Unreleased]: https://github.com/markus7h/ai-rem/compare/v1.15.1...HEAD
+[Unreleased]: https://github.com/markus7h/ai-rem/compare/v1.15.2...HEAD
+[1.15.2]: https://github.com/markus7h/ai-rem/compare/v1.15.1...v1.15.2
 [1.15.1]: https://github.com/markus7h/ai-rem/compare/v1.15.0...v1.15.1
 [1.15.0]: https://github.com/markus7h/ai-rem/compare/v1.14.3...v1.15.0
 [1.14.3]: https://github.com/markus7h/ai-rem/compare/v1.14.2...v1.14.3
