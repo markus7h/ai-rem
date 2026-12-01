@@ -76,6 +76,10 @@ services:
       # Key für den Router (Virtual Key, nicht der Master-Key). Leer = kein
       # Authorization-Header, für einen llama-server ohne --api-key.
       - AI_REM_LLM_API_KEY=${AI_REM_LLM_API_KEY:-}
+      # Wer LLM-URL/-Key ueber /api/client-config bekommt: all | admin | off (#234).
+      - AI_REM_CLIENT_LLM=${AI_REM_CLIENT_LLM:-all}
+      # Eigener Key nur fuer Clients; leer = Clients bekommen AI_REM_LLM_API_KEY.
+      - AI_REM_CLIENT_LLM_API_KEY=${AI_REM_CLIENT_LLM_API_KEY:-}
       # Modellname, den der Endpoint kennt. Am Router eine Modellgruppe; ein
       # llama-server hostet ohnehin genau ein Modell und ignoriert den Namen.
       # Ohne diese Zeile blieb eine CLEANUP_LLM_MODEL-Angabe in der .env wirkungslos.

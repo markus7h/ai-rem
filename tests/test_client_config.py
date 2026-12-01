@@ -91,6 +91,23 @@ def _scenario() -> None:
     assert auth.get("/api/client-config").json()["context_rules"] == fixture["git_accounts"]
     del fixture["git_accounts"]
 
+    # #234: LLM-Zugang fuer Clients einschraenkbar, eigener Client-Key moeglich.
+    def llm():
+        b = auth.get("/api/client-config").json()
+        return b["llm_url"], b["llm_api_key"]
+    server.AI_REM_CLIENT_LLM = "off"
+    assert llm() == ("", ""), "off liefert trotzdem LLM-Zugang"
+    server.AI_REM_CLIENT_LLM = "admin"
+    assert llm() == (server.AI_REM_OLLAMA_URL, LLM_KEY), "admin bekommt keinen Key"
+    is_admin = server._is_admin
+    server._is_admin = lambda: False
+    assert llm() == ("", ""), "Nicht-Admin bekommt Key trotz admin-Modus"
+    server._is_admin = is_admin
+    server.AI_REM_CLIENT_LLM = "all"
+    server.AI_REM_CLIENT_LLM_API_KEY = "client-only-key"  # pragma: allowlist secret
+    assert llm() == (server.AI_REM_OLLAMA_URL, "client-only-key"), "Client-Key nicht bevorzugt"
+    server.AI_REM_CLIENT_LLM_API_KEY = ""
+
     # Oeffentliche /setup-config: erreichbar, aber ohne Secrets.
     r = anon.get("/setup-config")
     assert r.status_code == 200, r.status_code

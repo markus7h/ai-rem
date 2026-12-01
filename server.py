@@ -1600,6 +1600,26 @@ AI_REM_OLLAMA_URL = os.environ.get(
 # Leer lassen, wenn direkt gegen einen llama-server ohne --api-key gefahren wird:
 # dann geht gar kein Authorization-Header raus.
 AI_REM_LLM_API_KEY = os.environ.get("AI_REM_LLM_API_KEY", "").strip()
+# Wer bekommt LLM-URL/-Key ueber /api/client-config (#234)? all = jeder gekoppelte
+# Nutzer (bisheriges Verhalten), admin = nur der Admin, off = niemand — der Server
+# nutzt beide trotzdem fuer den Cleanup. Unbekannter Wert = off (fail closed).
+AI_REM_CLIENT_LLM = os.environ.get("AI_REM_CLIENT_LLM", "all").strip().lower() or "all"
+if AI_REM_CLIENT_LLM not in ("all", "admin", "off"):
+    log.warning("AI_REM_CLIENT_LLM=%r unbekannt (all|admin|off) — behandle als off",
+                AI_REM_CLIENT_LLM)
+    AI_REM_CLIENT_LLM = "off"
+# Eigener Key nur fuer Clients, getrennt vom Server-Key (z. B. Virtual Key mit
+# eigenem Budget). Leer = Clients bekommen den Server-Key.
+AI_REM_CLIENT_LLM_API_KEY = os.environ.get("AI_REM_CLIENT_LLM_API_KEY", "").strip()
+
+
+def _client_llm() -> tuple[str, str]:
+    """(llm_url, llm_api_key) fuer /api/client-config — leer, wenn nicht freigegeben."""
+    if AI_REM_CLIENT_LLM == "off" or (AI_REM_CLIENT_LLM == "admin" and not _is_admin()):
+        return "", ""
+    key = (AI_REM_CLIENT_LLM_API_KEY or AI_REM_LLM_API_KEY
+           or (_load_setup_cfg().get("llm_api_key") or ""))
+    return AI_REM_OLLAMA_URL, key
 
 
 # Zentrale Modellwahl fuer die drei KI-Einsatzpunkte. Wird ueber /api/client-config
@@ -2254,11 +2274,11 @@ async def client_config_route(request: Request) -> JSONResponse:
     damit der Client beide Quellen gleich verarbeitet; ohne AI_REM_PAIR_VAULT_TOKEN
     bleiben sie leer und mykeyvault faellt beim Client auf HTTP zurueck.
     """
+    llm_url, llm_key = _client_llm()
     return JSONResponse({
         "version": VERSION,
-        "llm_url": AI_REM_OLLAMA_URL,
-        # Env hat Vorrang (wie beim Server selbst), sonst der Key aus der setup-config.
-        "llm_api_key": AI_REM_LLM_API_KEY or (_load_setup_cfg().get("llm_api_key") or ""),
+        "llm_url": llm_url,
+        "llm_api_key": llm_key,
         "models": _models_cfg(),
         # Der Vault ist der des Admins — andere Nutzer bekommen ihn nicht.
         "vault_url": _pair_vault_url() if _is_admin() else "",
