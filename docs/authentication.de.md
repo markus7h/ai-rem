@@ -48,6 +48,14 @@ SSH-Key eingerichtet ist) → Token bereits im Keychain → Kopplung → Eingabe
 überspringt die Keychain-Stufe und erneuert auf einem eingerichteten Rechner nur den
 Token — so rotiert man auch einen Geräte-Token.
 
+### Andere Dienste: `GET /api/token/verify`
+
+Dienste wie tools-registry akzeptieren den ai-rem-Gerätetoken der Person statt eines
+geteilten Dienst-Tokens und prüfen ihn hier: `200 {"user": "…", "admin": true|false}` oder
+`401`. Es zählt nur der Header `Authorization: Bearer` — Loopback-Trust und UI-Cookie
+bestätigen nichts, die Antwort enthält keine Secrets. `ai-rem token revoke` sperrt damit
+auch diese Dienste (nach deren Cache, z. B. 60 s).
+
 ## Mehrere Nutzer
 
 Ein Server, ein gemeinsamer Graph, mehrere Personen. **Tasks und Preferences gehören dem
