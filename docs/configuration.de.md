@@ -50,7 +50,8 @@ Weitere wird pro Lauf geholt, authentifiziert mit diesem Token:
 ```
 
 - `llm_url` — `AI_REM_OLLAMA_URL`/`AI_REM_LLAMA_URL` am Server, sonst `ollama_url` aus der setup-config.
-- `llm_api_key` — Server-Env `AI_REM_LLM_API_KEY` (bevorzugt), sonst `llm_api_key` aus der setup-config.
+- `llm_api_key` — Server-Env `AI_REM_CLIENT_LLM_API_KEY` (eigener Key nur für Clients, z. B. mit eigenem Budget), sonst `AI_REM_LLM_API_KEY`, sonst `llm_api_key` aus der setup-config.
+- Wer `llm_url`/`llm_api_key` überhaupt bekommt, regelt `AI_REM_CLIENT_LLM`: `all` (Vorgabe, jeder gekoppelte Nutzer), `admin` (nur der Admin) oder `off` (niemand; beide Felder bleiben leer, der Server nutzt sie weiter für den Cleanup). Ein unbekannter Wert gilt als `off`.
 - `vault_url`, `vault_token` — `AI_REM_PAIR_VAULT_TOKEN` und die Vault-URL aus `mcp_register.mykeyvault`; nur für den Admin (für andere Nutzer leer, siehe [Mehrere Nutzer](authentication.de.md#mehrere-nutzer)); leer, wenn die Variable nicht gesetzt ist — dann bleibt mykeyvault auf HTTP ohne die exec/file-Tools.
 - `user` — der Nutzer, dem der Token gehört.
 - `context_rules` — `git_accounts` aus der setup-config (oder die Defaults), genutzt von `ai-rem origin`.

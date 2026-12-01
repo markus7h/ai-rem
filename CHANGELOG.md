@@ -23,6 +23,14 @@ German).
   v1.15.0 and v1.15.1 each went red in CI because one of these spots was edited by hand
   and missed (#233).
 
+### Security
+
+- **LLM key for clients can be restricted:** `/api/client-config` handed `llm_url` and
+  `llm_api_key` to every paired user, so anyone with a device token could read the server's
+  gateway key. New `AI_REM_CLIENT_LLM=all|admin|off` (default `all`, as before) limits who
+  gets them; the server keeps using both for the cleanup. `AI_REM_CLIENT_LLM_API_KEY` serves
+  clients a separate key instead of the server's (#234).
+
 ## [1.15.1] – 2026-11-29
 
 ### Fixed
