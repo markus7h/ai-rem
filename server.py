@@ -2292,6 +2292,20 @@ async def client_config_route(request: Request) -> JSONResponse:
     })
 
 
+@mcp.custom_route("/api/token/verify", methods=["GET"])
+async def token_verify_route(request: Request) -> JSONResponse:
+    """Prüft ein Bearer-Token für andere Dienste (tools-registry u.a.), ohne Secrets.
+
+    Bewusst nur der Header, nicht _current_user(): Loopback-Trust und UI-Cookie
+    würden sonst jedes Token eines Dienstes auf demselben Host als Admin bestätigen.
+    """
+    auth = request.headers.get("authorization", "")
+    user = _user_for_token(auth[7:].strip()) if auth.lower().startswith("bearer ") else ""
+    if not user:
+        return JSONResponse({"error": "unauthorized"}, status_code=401)
+    return JSONResponse({"user": user, "admin": user == AI_REM_ADMIN_USER})
+
+
 # Kontext-Regeln für die Session-Herkunft (lib/origin.py): Remote-Owner bzw. die
 # git-Mail im Repo entscheiden work/private, nicht mehr das LLM. Zentral in der
 # setup-config, damit eine neue Workstation nichts lokal pflegen muss.

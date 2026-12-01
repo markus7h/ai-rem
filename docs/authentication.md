@@ -46,6 +46,14 @@ key is set up) → token already in the keychain → pairing → paste prompt. `
 skips the keychain step and renews just the token on an installed machine — that is also
 how you rotate a device token.
 
+### Other services: `GET /api/token/verify`
+
+Services such as tools-registry accept the person's ai-rem device token instead of a
+shared service token and check it here: `200 {"user": "…", "admin": true|false}` or
+`401`. Only the `Authorization: Bearer` header counts — loopback trust and the UI cookie
+confirm nothing, and the response contains no secrets. `ai-rem token revoke` thereby locks
+these services too (after their cache, e.g. 60 s).
+
 ## Multiple users
 
 One server, one shared graph, several people. **Tasks and Preferences belong to the user

@@ -126,6 +126,14 @@ def _scenario() -> None:
     assert local.get("/api/client-config").status_code == 401, "Loopback trotz false vertraut"
     assert local.get("/health").status_code == 200, "/health ohne Loopback-Trust gesperrt"
     server.AI_REM_TRUST_LOOPBACK = True
+
+    # /api/token/verify: nur das Bearer-Token zählt, Loopback-Trust bestätigt nichts.
+    r = auth.get("/api/token/verify")
+    assert r.status_code == 200 and r.json() == {"user": server.AI_REM_ADMIN_USER, "admin": True}, r.text
+    assert anon.get("/api/token/verify").status_code == 401
+    assert local.get("/api/token/verify").status_code == 401, "Loopback ohne Token bestätigt"
+    assert local.get("/api/token/verify", headers={"Authorization": "Bearer falsch"}).status_code == 401
+    assert "llm_api_key" not in r.text
     print("OK")
 
 
