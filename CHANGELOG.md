@@ -15,6 +15,15 @@ German).
 
 ## [Unreleased]
 
+### Security
+
+- **Extractor masks secrets before sending:** the auto-memory extractor sent the session text
+  and thinking blocks to the LLM gateway unfiltered, so a token, password or IBAN typed in a
+  chat left the machine. `flatten_transcript` now replaces matches with `[REDACTED]`. The
+  pattern table lives in the new `lib/redact.py` (stdlib only, shipped to clients) so the
+  server can reuse it for #217. `AI_REM_EXTRACT_THINKING=0` drops thinking blocks entirely;
+  default `1`, as before (#241).
+
 ## [1.15.2] – 2026-12-01
 
 ### Added
