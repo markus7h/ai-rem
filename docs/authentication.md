@@ -7,7 +7,7 @@ authentication. The server is **fail-closed**: without `AI_REM_API_TOKEN` it
 refuses to start. A request is authorized if **any** of these holds:
 
 1. the path is public — `/health`, `/setup`, `/setup.py`, `/setup.ps1`, `/install`, `/setup-config` (secret fields filtered out), `/hooks/*`, `/bin/*`, `/lib/*`, `/cmd*`, `/login` (onboarding/login only, no private data);
-2. it originates from **loopback** *and the request is not proxied* (no `X-Forwarded-For`). In a bridge-network container this effectively only covers in-container traffic (e.g. the healthcheck): tunneled/proxied requests arrive as the Docker gateway IP, not loopback. Behind a same-host reverse proxy (e.g. Caddy) the peer is `127.0.0.1` but `X-Forwarded-For` is set, so the token is still required;
+2. it originates from **loopback** *and the request is not proxied* (no `X-Forwarded-For`). In a bridge-network container this effectively only covers in-container traffic (e.g. the healthcheck): tunneled/proxied requests arrive as the Docker gateway IP, not loopback. Behind a same-host reverse proxy (e.g. Caddy) the peer is `127.0.0.1` but `X-Forwarded-For` is set, so the token is still required. `AI_REM_TRUST_LOOPBACK=false` switches this rule off entirely: then in-container processes need a token too (public paths such as `/health` stay open);
 3. it carries `Authorization: Bearer <AI_REM_API_TOKEN>` (constant-time compared) — used by MCP clients (Claude's `/mcp` channel);
 4. it carries a valid `ai_rem_session` cookie — used by the browser Web UI (see below).
 

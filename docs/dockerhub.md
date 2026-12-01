@@ -123,6 +123,7 @@ Set in the Compose `.env`:
 | `MAX_BACKUPS` | `10` | Backups to keep |
 | `AI_REM_OLLAMA_URL` | `http://mystorage.lan:11437` | LLM endpoint (OpenAI-compatible) for nightly cleanup / extraction. Defaults to the LiteLLM router rather than a GPU host directly, so a sleeping backend falls back instead of failing |
 | `AI_REM_LLM_API_KEY` | — | Bearer token for that endpoint. Empty = no `Authorization` header. Also served to paired clients via `GET /api/client-config` (preferred over `llm_api_key` in the setup-config), so workstations store no LLM key |
+| `AI_REM_TRUST_LOOPBACK` | `true` | `false` = loopback requests without `X-Forwarded-For` are no longer tokenless admin; in-container processes need a token too. Public paths like `/health` stay open |
 | `AI_REM_CLIENT_LLM` | `all` | Who receives `llm_url`/`llm_api_key` via `/api/client-config`: `all`, `admin` or `off`. The server keeps using both for the cleanup. Unknown value = `off` |
 | `AI_REM_CLIENT_LLM_API_KEY` | — | Separate key served to clients instead of `AI_REM_LLM_API_KEY` |
 | `AI_REM_PAIR_VAULT_TOKEN` | — | mykeyvault API token handed to paired clients via `/api/client-config` (with the vault URL from the setup-config). Empty = clients run mykeyvault over HTTP without the exec/file tools |

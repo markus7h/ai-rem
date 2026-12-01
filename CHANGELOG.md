@@ -30,6 +30,10 @@ German).
   gateway key. New `AI_REM_CLIENT_LLM=all|admin|off` (default `all`, as before) limits who
   gets them; the server keeps using both for the cleanup. `AI_REM_CLIENT_LLM_API_KEY` serves
   clients a separate key instead of the server's (#234).
+- **Loopback trust can be switched off:** loopback requests without `X-Forwarded-For` counted
+  as admin without a token. `AI_REM_TRUST_LOOPBACK=false` turns that off, so processes inside
+  the container need a token too; public paths such as `/health` stay open. Default `true`,
+  as before (#236).
 
 ## [1.15.1] – 2026-11-29
 
