@@ -419,6 +419,10 @@ _PUBLIC_PATH_PREFIXES = ("/health", "/setup", "/setup.py", "/setup.ps1", "/insta
                          "/manifest",
                          "/favicon.ico", "/assets/", "/.well-known/oauth-protected-resource")
 _LOOPBACK_HOSTS = {"127.0.0.1", "::1", "localhost"}
+# false = Loopback ohne X-Forwarded-For ist KEIN tokenfreier Admin mehr; auch Prozesse
+# im Container brauchen dann einen Token (#236). Public Pfade wie /health bleiben offen.
+AI_REM_TRUST_LOOPBACK = os.getenv("AI_REM_TRUST_LOOPBACK", "true").strip().lower() \
+    not in ("false", "0", "no", "off")
 # Ganzer Graph bzw. serverweite Wartung — nur der Admin (Prefix-Match je Segment).
 _ADMIN_ONLY_PATHS = ("/export", "/import", "/api/backup", "/api/restore", "/api/import",
                      "/api/cleanup", "/cleanup", "/logs", "/api/logs", "/browse", "/graph",
@@ -5811,7 +5815,7 @@ class AuthMiddleware:
         if any(path == p or path.startswith(p.rstrip("/") + "/") for p in _PUBLIC_PATH_PREFIXES):
             return True
         client = scope.get("client")
-        if client and client[0] in _LOOPBACK_HOSTS:
+        if AI_REM_TRUST_LOOPBACK and client and client[0] in _LOOPBACK_HOSTS:
             # Loopback nur vertrauen, wenn der Request NICHT durch einen Reverse-Proxy
             # kommt: hinter Caddy (same-host) ist die Peer-IP zwar 127.0.0.1, aber
             # X-Forwarded-For ist gesetzt → dann Token verlangen, sonst tokenloser

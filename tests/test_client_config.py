@@ -117,6 +117,15 @@ def _scenario() -> None:
     assert "_comment_llm_api_key" in cfg, cfg
     assert cfg["ollama_url"] == "http://router.test:11437"
     assert "leak-me" not in r.text
+
+    # #236: Loopback ohne X-Forwarded-For ist Admin ohne Token — ausser mit
+    # AI_REM_TRUST_LOOPBACK=false. /health bleibt in beiden Faellen public.
+    local = TestClient(app, base_url="https://testserver", client=("127.0.0.1", 50000))
+    assert local.get("/api/client-config").status_code == 200, "Loopback-Trust fehlt"
+    server.AI_REM_TRUST_LOOPBACK = False
+    assert local.get("/api/client-config").status_code == 401, "Loopback trotz false vertraut"
+    assert local.get("/health").status_code == 200, "/health ohne Loopback-Trust gesperrt"
+    server.AI_REM_TRUST_LOOPBACK = True
     print("OK")
 
 

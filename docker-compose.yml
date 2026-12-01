@@ -55,6 +55,8 @@ services:
       - LADYBUG_DB_PATH=/data/kg.db
       - KG_PUBLIC_URL=${KG_PUBLIC_URL:-http://localhost:${PORT:-3456}}
       - AI_REM_ADMIN_USER=${AI_REM_ADMIN_USER:-markus}
+      # false = Loopback ohne X-Forwarded-For ist kein tokenfreier Admin mehr (#236).
+      - AI_REM_TRUST_LOOPBACK=${AI_REM_TRUST_LOOPBACK:-true}
       # OAuth (optional): JWTs eines externen IdP zusätzlich zu den Static-Tokens.
       # Leer = aus. Siehe docs/authentication.md#oauth-optional.
       - AI_REM_OAUTH_ISSUER=${AI_REM_OAUTH_ISSUER:-}
