@@ -15,6 +15,8 @@ German).
 
 ## [Unreleased]
 
+## [1.16.0] – 2026-12-01
+
 ### Added
 
 - **`GET /api/token/verify`:** other services (tools-registry first) can check a person's
@@ -1396,7 +1398,8 @@ the new instance recomputes them.
 - Compose network moved to IPv6 (`fd00:24:9:68::/64`, routed) (#76) and dual-stack
   bind instead of `uvicorn(host=…)`, with `HOST` now defaulting to `::` (#75).
 
-[Unreleased]: https://github.com/markus7h/ai-rem/compare/v1.15.2...HEAD
+[Unreleased]: https://github.com/markus7h/ai-rem/compare/v1.16.0...HEAD
+[1.16.0]: https://github.com/markus7h/ai-rem/compare/v1.15.2...v1.16.0
 [1.15.2]: https://github.com/markus7h/ai-rem/compare/v1.15.1...v1.15.2
 [1.15.1]: https://github.com/markus7h/ai-rem/compare/v1.15.0...v1.15.1
 [1.15.0]: https://github.com/markus7h/ai-rem/compare/v1.14.3...v1.15.0
