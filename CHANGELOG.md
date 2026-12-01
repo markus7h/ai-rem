@@ -20,7 +20,7 @@ German).
 - **`GET /api/token/verify`:** other services (tools-registry first) can check a person's
   ai-rem device token instead of using a shared service token, so `ai-rem token revoke`
   locks them too. Only the Bearer header counts — loopback trust and the UI cookie
-  confirm nothing — and the response carries no secrets (#239).
+  confirm nothing — and the response carries no secrets (#239, #243).
 
 ## [1.15.2] – 2026-12-01
 
