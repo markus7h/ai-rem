@@ -15,13 +15,15 @@ German).
 
 ## [Unreleased]
 
+## [1.18.0] – 2026-12-02
+
 ### Added
 
 - **Personal entries in any context:** `memory_add(..., personal=True)` makes any entry
   visible to its creator only, independent of `context` — e.g. a time sheet in the work
   context. The extractor marks time sheets, salary, leave, applications and assessments of
   colleagues as personal. `personal=False` shares your own entry again; making a shared
-  entry personal is admin-only.
+  entry personal is admin-only. (#256)
 
 ## [1.17.0] – 2026-12-02
 
@@ -1447,7 +1449,8 @@ the new instance recomputes them.
 - Compose network moved to IPv6 (`fd00:24:9:68::/64`, routed) (#76) and dual-stack
   bind instead of `uvicorn(host=…)`, with `HOST` now defaulting to `::` (#75).
 
-[Unreleased]: https://github.com/markus7h/ai-rem/compare/v1.17.0...HEAD
+[Unreleased]: https://github.com/markus7h/ai-rem/compare/v1.18.0...HEAD
+[1.18.0]: https://github.com/markus7h/ai-rem/compare/v1.17.0...v1.18.0
 [1.17.0]: https://github.com/markus7h/ai-rem/compare/v1.16.0...v1.17.0
 [1.16.0]: https://github.com/markus7h/ai-rem/compare/v1.15.2...v1.16.0
 [1.15.2]: https://github.com/markus7h/ai-rem/compare/v1.15.1...v1.15.2
