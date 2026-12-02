@@ -1961,6 +1961,9 @@ async def api_models_config_get(request: Request) -> JSONResponse:
 
 @mcp.custom_route("/api/models/config", methods=["POST"])
 async def api_models_config_post(request: Request) -> JSONResponse:
+    # Modellwahl gilt serverweit — im Teambetrieb gibt sie der Admin vor.
+    if not _is_admin():
+        return JSONResponse({"error": "Nur der Admin kann die Modelle ändern."}, status_code=403)
     try:
         body = await request.json()
     except Exception:

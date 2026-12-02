@@ -83,6 +83,11 @@ def _scenario() -> None:
     r = auth.post("/api/models/config", json=want)
     assert r.status_code == 200, (r.status_code, r.text)
     assert os.path.isfile(os.path.join(os.environ["BACKUP_DIR"], "models.config.json"))
+    # Nicht-Admin darf die serverweite Modellwahl nicht ändern.
+    is_admin = server._is_admin
+    server._is_admin = lambda: False
+    assert auth.post("/api/models/config", json={**want, "extract": "x"}).status_code == 403
+    server._is_admin = is_admin
     fixture["models"] = {"extract": "ds4", "cleanup": "ds4", "embed": "ds4"}
     assert auth.get("/api/models/config").json() == want
     assert auth.get("/api/client-config").json()["models"] == want
