@@ -3251,6 +3251,9 @@ def _lexical_hits(query: str, context: str = "", include_archived: bool = False,
     Name-Treffer abschneiden, waehrend juengere Beschreibungs-Treffer bleiben.
     """
     q = query.lower()
+    # Leerer Suchbegriff: CONTAINS '' trifft ab ladybug 0.23 jede Entity.
+    if not q.strip():
+        return []
     params: dict = {"q": q, "lim": limit * 2}
     if context:
         params["ctx"] = context
