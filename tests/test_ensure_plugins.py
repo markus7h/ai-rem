@@ -93,3 +93,16 @@ def test_noop_without_claude(tmp_path, monkeypatch):
     mod, calls = _setup(tmp_path, monkeypatch, install_ok=True)
     mod.ensure_plugins(None)
     assert calls == []
+
+
+def test_plugins_flag_only_updates_plugins(monkeypatch):
+    # #245: `ai-rem update` ruft bei aktuellem Client nur `setup.py --plugins` auf.
+    mod = _load()
+    monkeypatch.setattr(mod, "KG_URL", "http://ai-rem.test")
+    monkeypatch.setattr(mod.sys, "argv", ["setup.py", "--plugins"])
+    monkeypatch.setattr(mod.shutil, "which", lambda n: "/bin/" + n)
+    seen = []
+    monkeypatch.setattr(mod, "ensure_plugins", lambda c: seen.append(c))
+    monkeypatch.setattr(mod, "load_setup_config", lambda: (_ for _ in ()).throw(AssertionError("Vollsetup")))
+    mod.main()
+    assert seen == ["/bin/claude"]

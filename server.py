@@ -24,6 +24,7 @@ import sys
 import threading
 import time
 import urllib.parse
+import urllib.request
 from datetime import datetime, timedelta, timezone, time as dtime
 from html import escape as html_escape
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -195,6 +196,35 @@ AI_REM_ADMIN_USER = os.getenv("AI_REM_ADMIN_USER", "markus").strip().lower()
 if not _USER_RE.match(AI_REM_ADMIN_USER):
     raise RuntimeError(f"AI_REM_ADMIN_USER ungültig: {AI_REM_ADMIN_USER!r} (erlaubt: a-z 0-9 _ -)")
 PERSONAL_TYPES = ("Task", "Preference")
+
+
+def _env_set(name: str, lower: bool = True) -> set:
+    return {v.strip().lower() if lower else v.strip()
+            for v in os.getenv(name, "").split(",") if v.strip()}
+
+
+# Teambetrieb: weitere Admins (#214) und was die Instanz gar nicht speichert
+# (#215 Kontexte, #216 Typen, #217 erkennbare Secrets).
+AI_REM_ADMIN_USERS = {AI_REM_ADMIN_USER} | _env_set("AI_REM_ADMIN_USERS")
+if bad := [u for u in AI_REM_ADMIN_USERS if not _USER_RE.match(u)]:
+    raise RuntimeError(f"AI_REM_ADMIN_USERS ungültig: {bad!r} (erlaubt: a-z 0-9 _ -)")
+AI_REM_DENY_CONTEXTS = _env_set("AI_REM_DENY_CONTEXTS")
+AI_REM_DENY_TYPES = _env_set("AI_REM_DENY_TYPES", lower=False)
+AI_REM_DENY_SECRETS = os.getenv("AI_REM_DENY_SECRETS", "0").strip().lower() in ("1", "true", "yes")
+
+
+def _write_denied(type_: str, ctx: str, *texts: str) -> str:
+    """Grund, warum die Instanz diesen Eintrag nicht speichert, sonst ""."""
+    if type_ in AI_REM_DENY_TYPES:
+        return f"Typ '{type_}' ist auf dieser Instanz abgeschaltet (AI_REM_DENY_TYPES)"
+    if (ctx or "").lower() in AI_REM_DENY_CONTEXTS:
+        return f"context='{ctx}' ist auf dieser Instanz nicht erlaubt (AI_REM_DENY_CONTEXTS)"
+    if AI_REM_DENY_SECRETS:
+        # Wert mit Ziffer: sonst träfe "Token verification" o. ä. Prosa.
+        for t in texts:
+            if any(re.search(r"\d", m.group(2)) for m in _SECRET_RE.finditer(t or "")):
+                return "enthält vermutlich ein Secret (Bearer/token=…) — Wert aus mykeyvault referenzieren"
+    return ""
 _USERS_FILE = os.path.join(BACKUP_DIR, "users.json")
 _users_lock = threading.Lock()
 _users_cache: tuple[float, dict] = (-1.0, {})
@@ -381,7 +411,8 @@ def _current_user() -> str:
 
 def _is_admin() -> bool:
     """Admin = Admin-Token, Loopback oder kein Request (In-Process/Scheduler)."""
-    return _current_user() in ("", AI_REM_ADMIN_USER)
+    user = _current_user()
+    return not user or user in AI_REM_ADMIN_USERS
 
 
 def _owner_pred(alias: str) -> str:
@@ -1813,7 +1844,7 @@ async def manifest_route(request: Request) -> JSONResponse:
     Hash bleibt ueber Releases stabil, die an der Datei nichts aendern. "Nichts zu
     tun" ist damit die haeufige und billige Antwort.
     """
-    return JSONResponse({"version": VERSION, "files": {
+    return JSONResponse({"version": VERSION, "latest": _latest_cached().lstrip("v"), "files": {
         path: hashlib.sha256(src.encode("utf-8")).hexdigest()
         for path, (_route, src) in _CLIENT_ARTIFACTS.items()}})
 
@@ -2310,7 +2341,7 @@ async def token_verify_route(request: Request) -> JSONResponse:
     user = _user_for_token(auth[7:].strip()) if auth.lower().startswith("bearer ") else ""
     if not user:
         return JSONResponse({"error": "unauthorized"}, status_code=401)
-    return JSONResponse({"user": user, "admin": user == AI_REM_ADMIN_USER})
+    return JSONResponse({"user": user, "admin": user in AI_REM_ADMIN_USERS})
 
 
 # Kontext-Regeln für die Session-Herkunft (lib/origin.py): Remote-Owner bzw. die
@@ -2718,6 +2749,12 @@ def _apply_import(body: dict, mode: str) -> dict:
     relations_created = relations_skipped = 0
 
     for entity in body.get("entities", []):
+        ectx = entity.get("context") or (entity.get("extra") or {}).get("context", "") or ""
+        if denied := _write_denied(entity.get("type", ""), ectx, entity.get("name", ""),
+                                   entity.get("description") or ""):
+            log.warning("Import übersprungen: %s — %s", entity.get("name"), denied)
+            entities_skipped += 1
+            continue
         eid = entity.get("id") or _id(entity["name"])
         if eid in existing_eids:
             if mode == "upsert" and (entity.get("updated_at") or "") > existing_upd.get(eid, ""):
@@ -2907,6 +2944,10 @@ def memory_add(
     # Weggelassene Felder (None) beim Update beibehalten, beim Create defaulten.
     eff_descr = description if description is not None else (cur_descr or "")
     eff_ctx = context if context is not None else (cur_ctx or "")
+    if denied := _write_denied(type, eff_ctx, name, eff_descr,
+                               json.dumps(extra, ensure_ascii=False) if extra else ""):
+        log.warning("memory_add abgelehnt: %s — %s", name, denied)
+        return f"⚠ Nicht gespeichert: {denied}."
     if pinned is not None:
         eff_pinned = "true" if pinned else ""
     else:
@@ -3030,6 +3071,8 @@ def memory_preference_update(
 
     cur_ctx, cur_pin, cur_so, cur_type = row[0]
     new_ctx = context if context is not None else (cur_ctx or "")
+    if context is not None and (denied := _write_denied("", new_ctx)):
+        return f"⚠ Nicht geändert: {denied}."
     new_pin = ("true" if pinned else "") if pinned is not None else (cur_pin or "")
     new_so  = str(sort_order) if sort_order is not None else (cur_so or "")
     ts = _now()
@@ -3213,6 +3256,9 @@ def _lexical_hits(query: str, context: str = "", include_archived: bool = False,
     Name-Treffer abschneiden, waehrend juengere Beschreibungs-Treffer bleiben.
     """
     q = query.lower()
+    # Leerer Suchbegriff: CONTAINS '' trifft ab ladybug 0.23 jede Entity.
+    if not q.strip():
+        return []
     params: dict = {"q": q, "lim": limit * 2}
     if context:
         params["ctx"] = context
@@ -4427,26 +4473,53 @@ def memory_status() -> str:
     return out
 
 
+def _ver(tag: str) -> tuple:
+    try:
+        return tuple(int(x) for x in tag.lstrip("v").split("."))
+    except ValueError:
+        return (0,)
+
+
+def _latest_release() -> str:
+    """Neuester v*-Tag auf Docker Hub ("" ohne Tags). Wirft bei Netzfehlern."""
+    url = "https://hub.docker.com/v2/repositories/magic3arkus/ai-rem/tags/?page_size=50&ordering=last_updated"
+    with urllib.request.urlopen(url, timeout=5) as resp:
+        data = json.loads(resp.read())
+    tags = [t["name"] for t in data.get("results", [])
+            if t["name"] != "latest" and t["name"].startswith("v")]
+    return max(tags, key=_ver) if tags else ""
+
+
+# /manifest meldet Clients die neueste Version (#152). Einmal pro Tag im Hintergrund
+# geholt, damit der Sessionstart nie auf Docker Hub wartet; AI_REM_UPDATE_CHECK=0 = aus.
+AI_REM_UPDATE_CHECK = os.getenv("AI_REM_UPDATE_CHECK", "1").strip().lower() not in ("0", "false", "no", "off")
+_latest_cache = {"at": 0.0, "tag": "", "busy": False}
+
+
+def _latest_cached() -> str:
+    if not AI_REM_UPDATE_CHECK:
+        return ""
+    c = _latest_cache
+    if time.time() - c["at"] > 86400 and not c["busy"]:
+        c["busy"] = True
+
+        def refresh():
+            try:
+                c["tag"] = _latest_release()
+            except Exception:
+                pass  # nächster Versuch nach Ablauf
+            c["at"], c["busy"] = time.time(), False
+        threading.Thread(target=refresh, daemon=True).start()
+    return c["tag"]
+
+
 def memory_check_update() -> str:
     """Zeigt die installierte Version und prüft ob auf Docker Hub eine neuere verfügbar ist."""
-    import urllib.request, json as _json
     installed = VERSION
     try:
-        url = "https://hub.docker.com/v2/repositories/magic3arkus/ai-rem/tags/?page_size=50&ordering=last_updated"
-        with urllib.request.urlopen(url, timeout=5) as resp:
-            data = _json.loads(resp.read())
-        tags = [t["name"] for t in data.get("results", [])
-                if t["name"] != "latest" and t["name"].startswith("v")]
-        if not tags:
+        latest = _latest_release()
+        if not latest:
             return f"Installiert: v{installed}\nDocker Hub: keine Tags gefunden"
-
-        def _ver(tag):
-            try:
-                return tuple(int(x) for x in tag.lstrip("v").split("."))
-            except ValueError:
-                return (0,)
-
-        latest = max(tags, key=_ver)
         status = "✓ aktuell" if latest == f"v{installed}" else "⚠ Update verfügbar"
         return f"Installiert: v{installed}\nDocker Hub: {latest}\nStatus: {status}"
     except Exception as e:
@@ -4785,6 +4858,8 @@ def memory_user_list() -> str:
     if not _is_admin():
         return "⚠ Nur für den Admin."
     lines = [f"- {AI_REM_ADMIN_USER} (Admin, AI_REM_API_TOKEN)"]
+    if more := sorted(AI_REM_ADMIN_USERS - {AI_REM_ADMIN_USER}):
+        lines.append(f"- weitere Admins (AI_REM_ADMIN_USERS): {', '.join(more)}")
     for h, e in sorted(_load_users().items(), key=lambda kv: (kv[1].get("user", ""), kv[1].get("created", ""))):
         lines.append(f"- {e.get('user')} · {e.get('device') or '—'} · angelegt {e.get('created', '')[:10]}"
                      f" · zuletzt {e.get('last_used') or '—'} · id {h[:12]}")

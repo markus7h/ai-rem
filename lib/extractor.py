@@ -368,19 +368,21 @@ def _session_line(origin: Optional[dict]) -> str:
 def _build_system_prompt(known_names: List[str], projects: Optional[List[str]] = None,
                          tasks: Optional[List[str]] = None, preferences: Optional[List[str]] = None,
                          origin: Optional[dict] = None) -> str:
-    proj_block = _session_line(origin)
+    # Stabiles zuerst, Wechselndes ans Ende: der LLM-Server cached nur einen
+    # byte-gleichen Präfix (#198). Session-Zeile wechselt je Session, Tasks fast immer.
+    proj_block = ""
     if projects:
-        proj_block += "\n\nAktive Projekte (fuer TEIL_VON):\n" + "\n".join(f"- {p}" for p in projects)
-    task_block = ""
+        proj_block = "\n\nAktive Projekte (fuer TEIL_VON):\n" + "\n".join(f"- {p}" for p in projects)
+    task_block = _session_line(origin)
     if tasks:
-        task_block = "\n\nBekannte Tasks (neueste zuerst):\n" + "\n".join(f"- {t}" for t in tasks)
+        task_block += "\n\nBekannte Tasks (neueste zuerst):\n" + "\n".join(f"- {t}" for t in tasks)
     pref_block = ""
     if preferences:
         pref_block = ("\n\nBekannte Preferences (ALLE — Duplikate vermeiden: existierende "
                       "Regel gleichen Themas aktualisieren, nie neuen Namen erfinden):\n"
                       + "\n".join(f"- {p}" for p in preferences))
     if not known_names:
-        return SYSTEM_PROMPT_BASE + proj_block + task_block + pref_block + "\n\nBekannte Entities: (keine)"
+        return SYSTEM_PROMPT_BASE + proj_block + pref_block + task_block + "\n\nBekannte Entities: (keine)"
     seen = {_STATUS_SUFFIX.sub("", t) for t in tasks or []}
     # Preferences sind vollständig oben gelistet → aus dem 50er-Limit herausfiltern.
     others = [n for n in known_names if n not in (preferences or [])]
@@ -389,8 +391,8 @@ def _build_system_prompt(known_names: List[str], projects: Optional[List[str]] =
     return (
         SYSTEM_PROMPT_BASE
         + proj_block
-        + task_block
         + pref_block
+        + task_block
         + f"\n\n({len(limited)}/{len(others)} weitere bekannte — bevorzuge diese Namen):\n"
         + block
     )

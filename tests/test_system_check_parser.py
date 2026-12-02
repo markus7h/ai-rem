@@ -475,3 +475,18 @@ def test_smb_ohne_waechter_und_template_still(monkeypatch, tmp_path):
     monkeypatch.setattr(sc, "results", sc._Results())
     assert not sc.check_smb()
     assert list(sc.results) == []
+
+
+def test_server_update_hinweis(monkeypatch):
+    """#152: /manifest meldet eine neuere Version → Statuszeile + Hinweis, sonst still."""
+    def run(manifest):
+        monkeypatch.setattr(sc, "_api_get", lambda p: manifest)
+        monkeypatch.setattr(sc, "results", [])
+        return sc.check_client_artifacts(), sc.results
+
+    hint, res = run({"version": "1.16.0", "latest": "1.17.0", "files": {}})
+    assert "server ⚠ v1.17.0 verfügbar" in res and "v1.17.0" in hint
+    hint, res = run({"version": "1.16.0", "latest": "1.16.0", "files": {}})
+    assert hint == "" and not any(r.startswith("server") for r in res)
+    hint, res = run({"version": "1.16.0", "files": {}})  # älterer Server ohne Feld
+    assert hint == ""
