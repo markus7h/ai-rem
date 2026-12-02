@@ -28,9 +28,6 @@ German).
   until the next ai-rem release. New `setup.py --plugins` does only that step (#245).
 - **`ai-rem update --force`** reruns the setup even when every file is current, so a step
   skipped last time (e.g. the mykeyvault build without node) can be caught up (#180).
-- **`POST /api/models/config` is admin-only:** any paired user could switch the
-  extract/cleanup/embed models for the whole server. Docs describe how to pin the
-  extraction model in team setups with a client key restricted at the LLM gateway.
 - **Pinning the extraction model in team setups:** docs describe a client key restricted
   to that model at the LLM gateway. `POST /api/models/config` now also checks admin rights
   in the route itself (the middleware already did since #222).
