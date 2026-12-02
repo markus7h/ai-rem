@@ -15,6 +15,10 @@ German).
 
 ## [Unreleased]
 
+### Documentation
+
+- **Pairing without the installer:** `/api/pair/start` → approval → `/api/pair/poll`, where
+  the token goes, MCP config for Claude Code and OpenCode; no mykeyvault needed (#218).
 ### Changed
 
 - **Extraction prompt is cache-friendly:** stable parts (base, active projects,

@@ -48,6 +48,38 @@ SSH-Key eingerichtet ist) → Token bereits im Keychain → Kopplung → Eingabe
 überspringt die Keychain-Stufe und erneuert auf einem eingerichteten Rechner nur den
 Token — so rotiert man auch einen Geräte-Token.
 
+### Ohne Installer koppeln (nur MCP-Eintrag)
+
+Für Clients, die bewusst ohne `setup.py` und ohne Hooks laufen. mykeyvault ist dafür nicht
+nötig: Der Gerätetoken kommt allein aus der Kopplung.
+
+```bash
+S=https://<server>
+curl -s -XPOST $S/api/pair/start -H 'Content-Type: application/json' \
+     -d '{"device":"laptop-anna","platform":"manuell"}'
+# → {"pair_id":"…","code":"K7QF-2M9X","verify_url":"…/pair?code=K7QF-2M9X"}
+```
+
+Ein Admin gibt `verify_url` in der Web-UI frei und trägt dabei im Feld „Nutzer“ den Namen
+der Person ein. Danach holt die Person den Token genau einmal ab (innerhalb von 10 Minuten):
+
+```bash
+curl -s -XPOST $S/api/pair/poll -H 'Content-Type: application/json' -d '{"pair_id":"…"}'
+# → {"state":"approved","ai_rem_token":"…"}   vorher: {"state":"pending"}
+```
+
+Wo der Token landet, entscheidet ihr: Ohne Installer gibt es keinen Keychain-Eintrag. Am
+einfachsten als Env-Variable, die die MCP-Konfiguration referenziert, statt ihn im
+Klartext hineinzuschreiben:
+
+- Claude Code (`.mcp.json`): `{"mcpServers": {"ai-rem": {"type": "http", "url": "https://<server>/mcp", "headers": {"Authorization": "Bearer ${AI_REM_TOKEN}"}}}}`
+- OpenCode (`opencode.json`): `{"mcp": {"ai-rem": {"type": "remote", "url": "https://<server>/mcp", "headers": {"Authorization": "Bearer {env:AI_REM_TOKEN}"}}}}`
+
+Prüfen: `curl -s $S/api/token/verify -H "Authorization: Bearer $AI_REM_TOKEN"` →
+`{"user": "anna", "admin": false}`. Ohne Hooks gibt es keine automatische Extraktion und
+keinen Kontext beim Sitzungsstart; `memory_get_context` ruft das Modell dann laut
+Server-Instructions selbst auf. Widerrufen geht wie immer mit `ai-rem token revoke`.
+
 ### Andere Dienste: `GET /api/token/verify`
 
 Dienste wie tools-registry akzeptieren den ai-rem-Gerätetoken der Person statt eines

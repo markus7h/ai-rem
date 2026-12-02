@@ -46,6 +46,38 @@ key is set up) → token already in the keychain → pairing → paste prompt. `
 skips the keychain step and renews just the token on an installed machine — that is also
 how you rotate a device token.
 
+### Pairing without the installer (MCP entry only)
+
+For clients deliberately run without `setup.py` and without hooks. mykeyvault is not
+needed: the device token comes from pairing alone.
+
+```bash
+S=https://<server>
+curl -s -XPOST $S/api/pair/start -H 'Content-Type: application/json' \
+     -d '{"device":"laptop-anna","platform":"manual"}'
+# → {"pair_id":"…","code":"K7QF-2M9X","verify_url":"…/pair?code=K7QF-2M9X"}
+```
+
+An admin approves `verify_url` in the web UI, entering the person's name in the "Nutzer"
+field. The person then collects the token exactly once (within 10 minutes):
+
+```bash
+curl -s -XPOST $S/api/pair/poll -H 'Content-Type: application/json' -d '{"pair_id":"…"}'
+# → {"state":"approved","ai_rem_token":"…"}   before that: {"state":"pending"}
+```
+
+Where the token lives is up to you: without the installer there is no keychain entry. The
+simplest option is an environment variable referenced by the MCP config rather than the
+token written into it in plain text:
+
+- Claude Code (`.mcp.json`): `{"mcpServers": {"ai-rem": {"type": "http", "url": "https://<server>/mcp", "headers": {"Authorization": "Bearer ${AI_REM_TOKEN}"}}}}`
+- OpenCode (`opencode.json`): `{"mcp": {"ai-rem": {"type": "remote", "url": "https://<server>/mcp", "headers": {"Authorization": "Bearer {env:AI_REM_TOKEN}"}}}}`
+
+Check: `curl -s $S/api/token/verify -H "Authorization: Bearer $AI_REM_TOKEN"` →
+`{"user": "anna", "admin": false}`. Without hooks there is no automatic extraction and no
+context at session start; per the server instructions the model calls
+`memory_get_context` itself. Revoke as usual with `ai-rem token revoke`.
+
 ### Other services: `GET /api/token/verify`
 
 Services such as tools-registry accept the person's ai-rem device token instead of a
