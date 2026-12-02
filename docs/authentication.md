@@ -97,6 +97,13 @@ otherwise the user name.
 - **Admin** is whoever holds `AI_REM_API_TOKEN`; the name comes from `AI_REM_ADMIN_USER`
   (default `markus`). Loopback without `X-Forwarded-For` also counts as admin. On upgrade,
   all existing Tasks and Preferences are assigned to the admin, so nothing changes for them.
+- **Personal instead of shared:** `context` (work/private/global) says *what* an entry is
+  about and steers what a session gets to see. *Who may see it* is `owner`. With
+  `memory_add(..., personal=True)` a Topic, Decision etc. belongs to you alone, e.g. your
+  time sheet in the work context: colleagues find it neither in search nor in context.
+  The extractor sets it for time sheets, salary, leave/sickness, applications and
+  assessments of colleagues. `personal=False` shares your own entry again; only an admin
+  may make a shared entry personal.
 - **More admins:** `AI_REM_ADMIN_USERS=anna,ben` makes these users admins with their own
   device token (export, backups, cleanup, approvals at `/pair`). Their Tasks and
   Preferences stay their own, and the log shows the right name.

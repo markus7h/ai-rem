@@ -2844,6 +2844,7 @@ def memory_add(
     context: Optional[str] = None,
     pinned: Optional[bool] = None,
     supersedes: str = "",
+    personal: Optional[bool] = None,
 ) -> str:
     """Entity im Knowledge Graph anlegen oder aktualisieren.
 
@@ -2853,6 +2854,8 @@ def memory_add(
     pinned: True → Preference erscheint immer ganz oben in get_context, unabhängig von updated_at
     supersedes: Name eines abgelösten Eintrags → wird archiviert + via VERALTET_DURCH auf
         diesen neuen Eintrag verlinkt (für neu benannte Nachfolger).
+    personal: True → nur für dich sichtbar, unabhängig vom context (z. B. Stundenabrechnung
+        im work-Kontext). Task/Preference sind immer persönlich; False teilt andere Typen wieder.
 
     Partial-Update: Beim Aktualisieren eines bestehenden Eintrags werden nur
     übergebene Felder gesetzt. Weggelassene Felder (description/extra/context/pinned
@@ -2884,7 +2887,7 @@ def memory_add(
         return denied
 
     prev = _rows(db_exec(
-        "MATCH (e:Entity {id: $id}) RETURN e.name, e.descr, e.extra, e.context, e.pinned, e.updated_at, e.type",
+        "MATCH (e:Entity {id: $id}) RETURN e.name, e.descr, e.extra, e.context, e.pinned, e.updated_at, e.type, e.owner",
         {"id": eid},
     ))
     existed = bool(prev)
@@ -3011,7 +3014,19 @@ def memory_add(
 
     # owner nur beim Anlegen: persönliche Typen gehören dem Aufrufer, der Rest ist
     # geteilt. Ohne Request-Nutzer (In-Process/Scheduler) gilt der Admin.
-    owner = (_current_user() or AI_REM_ADMIN_USER) if type in PERSONAL_TYPES else ""
+    # Sichtbarkeit (owner) ist unabhängig vom Themen-Kontext: persönliche Typen und
+    # personal=True gehören dem Aufrufer, der Rest ist geteilt. Ohne Request-Nutzer
+    # (In-Process/Scheduler) gilt der Admin. Ohne personal bleibt ein Update beim Alten.
+    me = _current_user() or AI_REM_ADMIN_USER
+    if personal and existed and not prev[0][7] and type not in PERSONAL_TYPES and not _is_admin():
+        # Sonst könnte jeder geteiltes Team-Wissen für alle anderen ausblenden.
+        return f"⚠ '{name}' ist geteilt — persönlich machen darf nur der Admin."
+    if type in PERSONAL_TYPES or personal:
+        owner = (prev[0][7] or me) if existed and not personal else me
+    elif personal is False or not existed:
+        owner = ""
+    else:
+        owner = prev[0][7] or ""
     db_exec(
         """MERGE (e:Entity {id: $id})
            ON CREATE SET e.name = $name, e.type = $type, e.descr = $descr,
@@ -3020,7 +3035,7 @@ def memory_add(
                          e.created_at = $ts, e.updated_at = $ts
            ON MATCH  SET e.name = $name, e.type = $type, e.descr = $descr,
                          e.extra = $extra, e.context = $ctx, e.pinned = $pinned,
-                         e.updated_at = $ts""",
+                         e.owner = $owner, e.updated_at = $ts""",
         {"id": eid, "name": name, "type": type,
          "descr": eff_descr, "extra": extra_json,
          "ctx": eff_ctx, "pinned": eff_pinned, "owner": owner, "ts": ts},

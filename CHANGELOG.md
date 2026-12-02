@@ -15,6 +15,14 @@ German).
 
 ## [Unreleased]
 
+### Added
+
+- **Personal entries in any context:** `memory_add(..., personal=True)` makes any entry
+  visible to its creator only, independent of `context` — e.g. a time sheet in the work
+  context. The extractor marks time sheets, salary, leave, applications and assessments of
+  colleagues as personal. `personal=False` shares your own entry again; making a shared
+  entry personal is admin-only.
+
 ## [1.17.0] – 2026-12-02
 
 ### Added
