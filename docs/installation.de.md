@@ -95,6 +95,7 @@ stattdessen die CLI:
 ```bash
 ai-rem update --check   # nur berichten, Exit 1 wenn etwas hinterherhinkt
 ai-rem update           # Dateien aller installierten Ziele und Claude-Code-Plugins nachziehen, danach die Frontends neu starten
+ai-rem update --force   # Setup auch bei aktuellen Dateien erneut ausführen (z. B. übersprungener mykeyvault-Build)
 ```
 
 `GET /manifest` listet zu jeder ausgelieferten Datei einen SHA-256; die CLI hasht die

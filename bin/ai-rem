@@ -822,7 +822,7 @@ def cmd_vault_mcp(c: MCPClient, a):
     entry = os.path.expanduser(load_client_cfg().get("vault_entry") or "")
     if not entry or not os.path.isfile(entry):
         sys.stderr.write("ai-rem: mykeyvault-MCP nicht gebaut (vault_entry fehlt in "
-                         f"{CLIENT_JSON}) — `ai-rem update` holt ihn nach\n")
+                         f"{CLIENT_JSON}) — `ai-rem update --force` holt ihn nach\n")
         sys.exit(1)
     if not shutil.which("node"):
         sys.stderr.write("ai-rem: node nicht im PATH — mykeyvault-MCP braucht node >= 18\n")
@@ -971,6 +971,9 @@ def cmd_update(c: MCPClient, a):
     targets = _installed_targets()
     stale = _drift(manifest, targets)
     version = manifest.get("version", "?")
+    if a.force and not a.check:
+        # Übersprungene Setup-Schritte (z. B. mykeyvault-Build ohne node) nachholen (#180).
+        _run_setup(base, "--update", *_client_arg(targets))
     if not stale:
         print(f"aktuell — {', '.join(targets) or 'nur CLI'} auf Stand {version}")
         # Plugins trotzdem: ihre Versionen kommen mit tools-registry-Releases (#245).
@@ -1323,6 +1326,8 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("update", help="Hooks/Plugins/CLI/Commands aller Ziele vom Server nachziehen")
     s.add_argument("--check", action="store_true",
                    help="nur berichten, nichts schreiben (Exit 1, wenn veraltet)")
+    s.add_argument("--force", action="store_true",
+                   help="Setup auch bei aktuellen Dateien erneut ausführen")
     s.set_defaults(func=cmd_update)
 
     return p
