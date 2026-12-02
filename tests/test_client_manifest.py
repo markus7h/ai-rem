@@ -87,3 +87,29 @@ def test_opencode_routen_sind_oeffentlich():
     for path in ("/clients/opencode/ai-rem.ts", "/cmd/opencode/memory-cleanup"):
         assert any(path == p or path.startswith(p.rstrip("/") + "/")
                    for p in server._PUBLIC_PATH_PREFIXES), path
+
+
+def test_manifest_latest_aus_cache_ohne_netz_im_request(monkeypatch):
+    """#152: /manifest liefert die gecachte neueste Version; der Abruf läuft im
+    Hintergrund und nie im Request. Abgeschaltet → leer."""
+    import asyncio
+    import json as _json
+    import time
+
+    calls = []
+    def slow():
+        time.sleep(0.2)  # Netz simulieren: der erste Request darf darauf nicht warten
+        calls.append(1)
+        return "v9.9.9"
+    monkeypatch.setattr(server, "_latest_release", slow)
+    monkeypatch.setattr(server, "_latest_cache", {"at": 0.0, "tag": "", "busy": False})
+    first = _json.loads(bytes(asyncio.run(server.manifest_route(None)).body))
+    assert first["latest"] == ""  # erster Aufruf wartet nicht
+    for _ in range(100):
+        if server._latest_cache["tag"]:
+            break
+        time.sleep(0.02)
+    second = _json.loads(bytes(asyncio.run(server.manifest_route(None)).body))
+    assert second["latest"] == "9.9.9" and calls == [1]
+    monkeypatch.setattr(server, "AI_REM_UPDATE_CHECK", False)
+    assert _json.loads(bytes(asyncio.run(server.manifest_route(None)).body))["latest"] == ""

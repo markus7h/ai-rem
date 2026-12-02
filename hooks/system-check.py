@@ -839,15 +839,29 @@ def check_client_artifacts():
             have = ""
         if have != want:
             stale.append(rel)
+    # Neuere Server-Version auf Docker Hub? Der Server holt sie selbst (#152).
+    server_hint = ""
+    latest, have = manifest.get("latest") or "", manifest.get("version") or ""
+    if latest and have and _vtuple(latest) > _vtuple(have):
+        results.append("server ⚠ v%s verfügbar" % latest)
+        server_hint = ("[ai-rem] Server läuft mit v%s, auf Docker Hub liegt v%s — "
+                       "beim Admin Update/Deploy anbieten. " % (have, latest))
     if not stale:
         results.append("client ✓")
-        return ""
+        return server_hint.strip()
     results.append("client ❌ %d veraltet" % len(stale))
-    return (
+    return server_hint + (
         "[ai-rem] %d Client-Datei(en) hinken dem Server (%s) hinterher: %s. "
         "`ai-rem update` zieht sie nach, danach Claude Code neu starten."
         % (len(stale), manifest.get("version", "?"), ", ".join(stale))
     )
+
+
+def _vtuple(v):
+    try:
+        return tuple(int(x) for x in str(v).lstrip("v").split("."))
+    except ValueError:
+        return (0,)
 
 
 def check_cleanup_pending():

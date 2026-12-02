@@ -24,6 +24,7 @@ import sys
 import threading
 import time
 import urllib.parse
+import urllib.request
 from datetime import datetime, timedelta, timezone, time as dtime
 from html import escape as html_escape
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -1809,7 +1810,7 @@ async def manifest_route(request: Request) -> JSONResponse:
     Hash bleibt ueber Releases stabil, die an der Datei nichts aendern. "Nichts zu
     tun" ist damit die haeufige und billige Antwort.
     """
-    return JSONResponse({"version": VERSION, "files": {
+    return JSONResponse({"version": VERSION, "latest": _latest_cached().lstrip("v"), "files": {
         path: hashlib.sha256(src.encode("utf-8")).hexdigest()
         for path, (_route, src) in _CLIENT_ARTIFACTS.items()}})
 
@@ -4423,26 +4424,53 @@ def memory_status() -> str:
     return out
 
 
+def _ver(tag: str) -> tuple:
+    try:
+        return tuple(int(x) for x in tag.lstrip("v").split("."))
+    except ValueError:
+        return (0,)
+
+
+def _latest_release() -> str:
+    """Neuester v*-Tag auf Docker Hub ("" ohne Tags). Wirft bei Netzfehlern."""
+    url = "https://hub.docker.com/v2/repositories/magic3arkus/ai-rem/tags/?page_size=50&ordering=last_updated"
+    with urllib.request.urlopen(url, timeout=5) as resp:
+        data = json.loads(resp.read())
+    tags = [t["name"] for t in data.get("results", [])
+            if t["name"] != "latest" and t["name"].startswith("v")]
+    return max(tags, key=_ver) if tags else ""
+
+
+# /manifest meldet Clients die neueste Version (#152). Einmal pro Tag im Hintergrund
+# geholt, damit der Sessionstart nie auf Docker Hub wartet; AI_REM_UPDATE_CHECK=0 = aus.
+AI_REM_UPDATE_CHECK = os.getenv("AI_REM_UPDATE_CHECK", "1").strip().lower() not in ("0", "false", "no", "off")
+_latest_cache = {"at": 0.0, "tag": "", "busy": False}
+
+
+def _latest_cached() -> str:
+    if not AI_REM_UPDATE_CHECK:
+        return ""
+    c = _latest_cache
+    if time.time() - c["at"] > 86400 and not c["busy"]:
+        c["busy"] = True
+
+        def refresh():
+            try:
+                c["tag"] = _latest_release()
+            except Exception:
+                pass  # nächster Versuch nach Ablauf
+            c["at"], c["busy"] = time.time(), False
+        threading.Thread(target=refresh, daemon=True).start()
+    return c["tag"]
+
+
 def memory_check_update() -> str:
     """Zeigt die installierte Version und prüft ob auf Docker Hub eine neuere verfügbar ist."""
-    import urllib.request, json as _json
     installed = VERSION
     try:
-        url = "https://hub.docker.com/v2/repositories/magic3arkus/ai-rem/tags/?page_size=50&ordering=last_updated"
-        with urllib.request.urlopen(url, timeout=5) as resp:
-            data = _json.loads(resp.read())
-        tags = [t["name"] for t in data.get("results", [])
-                if t["name"] != "latest" and t["name"].startswith("v")]
-        if not tags:
+        latest = _latest_release()
+        if not latest:
             return f"Installiert: v{installed}\nDocker Hub: keine Tags gefunden"
-
-        def _ver(tag):
-            try:
-                return tuple(int(x) for x in tag.lstrip("v").split("."))
-            except ValueError:
-                return (0,)
-
-        latest = max(tags, key=_ver)
         status = "✓ aktuell" if latest == f"v{installed}" else "⚠ Update verfügbar"
         return f"Installiert: v{installed}\nDocker Hub: {latest}\nStatus: {status}"
     except Exception as e:
