@@ -23,6 +23,11 @@ German).
 
 ### Fixed
 
+- **`ai-rem update` refreshes Claude Code plugins even when the client is current:**
+  plugin versions follow tools-registry releases, not ai-rem's, so they used to lag
+  until the next ai-rem release. New `setup.py --plugins` does only that step (#245).
+- **`ai-rem update --force`** reruns the setup even when every file is current, so a step
+  skipped last time (e.g. the mykeyvault build without node) can be caught up (#180).
 - **Pinning the extraction model in team setups:** docs describe a client key restricted
   to that model at the LLM gateway. `POST /api/models/config` now also checks admin rights
   in the route itself (the middleware already did since #222).
