@@ -97,6 +97,15 @@ otherwise the user name.
 - **Admin** is whoever holds `AI_REM_API_TOKEN`; the name comes from `AI_REM_ADMIN_USER`
   (default `markus`). Loopback without `X-Forwarded-For` also counts as admin. On upgrade,
   all existing Tasks and Preferences are assigned to the admin, so nothing changes for them.
+- **More admins:** `AI_REM_ADMIN_USERS=anna,ben` makes these users admins with their own
+  device token (export, backups, cleanup, approvals at `/pair`). Their Tasks and
+  Preferences stay their own, and the log shows the right name.
+- **What the instance does not store** (team setups): `AI_REM_DENY_CONTEXTS=private` rejects
+  entries with that context, `AI_REM_DENY_TYPES=Person` whole types, `AI_REM_DENY_SECRETS=1`
+  entries with a recognisable secret (`Bearer …`, `token=…` with a digit in the value). This
+  applies to `memory_add`, context changes and imports (matches are skipped); every
+  rejection is logged. Secrets in free text are caught primarily by the extraction prompt;
+  the server check is the safety net below it.
 - **Adding a user:** run the installer on their machine and approve the code at `/pair`
   as admin, entering the user name in the "Nutzer" field. The server mints a new
   **device token** for that user. Only its SHA-256 is stored, in `backups/users.json`, and
@@ -138,7 +147,7 @@ and loopback keep working unchanged.
 - Checked: signature (RS256/ES256/EdDSA only — no `none`, no HS*), `iss`, `aud`, `exp`/`nbf`
   (60 s skew). Unknown `kid` reloads the JWKS (key rotation).
 - The claim value is the ai-rem user: `markus` from the IdP sees the same private
-  tasks/preferences as the paired devices of `markus`; only `AI_REM_ADMIN_USER` is admin.
+  tasks/preferences as the paired devices of `markus`; admins are `AI_REM_ADMIN_USER` and `AI_REM_ADMIN_USERS`.
 - Discovery: `/.well-known/oauth-protected-resource` (RFC 9728); a 401 carries
   `WWW-Authenticate: Bearer resource_metadata="…"`.
 - IdP requirements: authorization code + PKCE and a configurable audience (resource
