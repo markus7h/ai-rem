@@ -94,7 +94,7 @@ stattdessen die CLI:
 
 ```bash
 ai-rem update --check   # nur berichten, Exit 1 wenn etwas hinterherhinkt
-ai-rem update           # Dateien aller installierten Ziele nachziehen, danach die Frontends neu starten
+ai-rem update           # Dateien aller installierten Ziele und Claude-Code-Plugins nachziehen, danach die Frontends neu starten
 ```
 
 `GET /manifest` listet zu jeder ausgelieferten Datei einen SHA-256; die CLI hasht die

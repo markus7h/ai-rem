@@ -93,7 +93,7 @@ and the `npm` builds — so an installed client uses the CLI instead:
 
 ```bash
 ai-rem update --check   # report only, exit 1 if anything is behind
-ai-rem update           # pull the new files for every installed target, then restart the frontends
+ai-rem update           # pull the new files for every installed target and update Claude Code plugins, then restart the frontends
 ```
 
 `GET /manifest` lists a SHA-256 for every file the server ships; the CLI hashes the local

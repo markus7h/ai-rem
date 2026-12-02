@@ -973,6 +973,9 @@ def cmd_update(c: MCPClient, a):
     version = manifest.get("version", "?")
     if not stale:
         print(f"aktuell — {', '.join(targets) or 'nur CLI'} auf Stand {version}")
+        # Plugins trotzdem: ihre Versionen kommen mit tools-registry-Releases (#245).
+        if "claude" in targets and not a.check:
+            _run_setup(base, "--plugins")
         return
     for rel, why in stale:
         print(f"  {why}: {rel}")
