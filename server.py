@@ -895,7 +895,11 @@ def _caller_client() -> str:
     if not who:
         try:
             from fastmcp.server.dependencies import get_context
-            who = get_context().session.client_params.clientInfo.name or ""
+            # mcp 2.x: client_info (snake_case), gefüllt aus initialize oder dem
+            # zustandslosen _meta-Envelope (Spec 2026-07-28); vorher clientInfo.
+            params = get_context().session.client_params
+            info = getattr(params, "client_info", None) or getattr(params, "clientInfo", None)
+            who = (info.name if info else "") or ""
         except Exception:
             who = ""
     return re.sub(r"[^\w.@-]", "", who)[:64]

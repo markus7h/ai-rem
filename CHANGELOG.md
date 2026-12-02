@@ -44,6 +44,12 @@ German).
 
 ### Fixed
 
+- **`extra.client` was empty for MCP clients since mcp 2.x:** the SDK renamed
+  `clientInfo` to `client_info`. Now read from the `initialize` handshake and from the
+  stateless 2026-07-28 envelope; a test covers both handshakes (#182).
+
+### Fixed
+
 - **`ai-rem update` refreshes Claude Code plugins even when the client is current:**
   plugin versions follow tools-registry releases, not ai-rem's, so they used to lag
   until the next ai-rem release. New `setup.py --plugins` does only that step (#245).
