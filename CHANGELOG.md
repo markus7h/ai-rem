@@ -15,6 +15,12 @@ German).
 
 ## [Unreleased]
 
+### Changed
+
+- **ladybug 0.23.0.** An empty search term no longer matches every entity (`CONTAINS ''`
+  is true from 0.23), so content-free prompts still inject no knowledge. ladybug now
+  discards a corrupt `.wal.checkpoint` itself; the WAL guard stays for older versions (#228).
+
 ### Fixed
 
 - **`POST /api/models/config` is admin-only:** any paired user could switch the
