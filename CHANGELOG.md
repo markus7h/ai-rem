@@ -50,9 +50,6 @@ German).
 
 ### Fixed
 
-- **`POST /api/models/config` is admin-only:** any paired user could switch the
-  extract/cleanup/embed models for the whole server. Docs describe how to pin the
-  extraction model in team setups with a client key restricted at the LLM gateway.
 - **`ai-rem update` refreshes Claude Code plugins even when the client is current:**
   plugin versions follow tools-registry releases, not ai-rem's, so they used to lag
   until the next ai-rem release. New `setup.py --plugins` does only that step (#245).
