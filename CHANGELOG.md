@@ -15,6 +15,12 @@ German).
 
 ## [Unreleased]
 
+### Changed
+
+- **Extraction prompt is cache-friendly:** stable parts (base, active projects,
+  preferences) come first, the per-session line and known tasks after them, so the LLM
+  server can reuse the cached prefix instead of a full prefill each time (#198).
+
 ### Fixed
 
 - **`POST /api/models/config` is admin-only:** any paired user could switch the
