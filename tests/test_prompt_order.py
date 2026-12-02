@@ -13,4 +13,5 @@ def test_stabiles_vor_wechselndem():
     stable = a[:a.index("\n\nSession:")]
     assert b.startswith(stable), "Session/Tasks muessen hinter Projekten und Preferences stehen"
     assert "Aktive Projekte" in stable and "Regel A" in stable
-    assert a.index("Session:") < a.index("Bekannte Tasks (neueste")
+    tasks_hdr = "Bekannte Tasks " + "(neueste"
+    assert a.index("Session:") < a.index(tasks_hdr)
