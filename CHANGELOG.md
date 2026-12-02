@@ -15,49 +15,46 @@ German).
 
 ## [Unreleased]
 
+## [1.17.0] – 2026-12-02
+
 ### Added
 
 - **Server update hint at session start:** `/manifest` carries `latest`, the newest
   release on Docker Hub, fetched by the server once a day in the background (never inside
   a request). The SessionStart hook shows `server ⚠ vX verfügbar` and tells the agent to
-  offer the update. `AI_REM_UPDATE_CHECK=0` turns it off (#152).
-### Documentation
+  offer the update. `AI_REM_UPDATE_CHECK=0` turns it off (#152, #253).
+- **Team guards:** `AI_REM_ADMIN_USERS` names further admins with their own device token
+  (#214). `AI_REM_DENY_CONTEXTS`, `AI_REM_DENY_TYPES` and `AI_REM_DENY_SECRETS` make the
+  instance refuse private entries, whole types such as `Person`, or entries with a
+  recognisable secret — on `memory_add`, context changes and imports (#215, #216, #217, #249).
 
-- **Pairing without the installer:** `/api/pair/start` → approval → `/api/pair/poll`, where
-  the token goes, MCP config for Claude Code and OpenCode; no mykeyvault needed (#218).
 ### Changed
 
 - **Extraction prompt is cache-friendly:** stable parts (base, active projects,
   preferences) come first, the per-session line and known tasks after them, so the LLM
-  server can reuse the cached prefix instead of a full prefill each time (#198).
-### Added
-
-- **Team guards:** `AI_REM_ADMIN_USERS` names further admins with their own device token
-  (#214). `AI_REM_DENY_CONTEXTS`, `AI_REM_DENY_TYPES` and `AI_REM_DENY_SECRETS` make the
-  instance refuse private entries, whole types such as `Person`, or entries with a
-  recognisable secret — on `memory_add`, context changes and imports (#215, #216, #217).
-### Changed
-
+  server can reuse the cached prefix instead of a full prefill each time (#198, #250).
 - **ladybug 0.23.0.** An empty search term no longer matches every entity (`CONTAINS ''`
   is true from 0.23), so content-free prompts still inject no knowledge. ladybug now
-  discards a corrupt `.wal.checkpoint` itself; the WAL guard stays for older versions (#228).
+  discards a corrupt `.wal.checkpoint` itself; the WAL guard stays for older versions (#228, #248).
 
 ### Fixed
 
 - **`extra.client` was empty for MCP clients since mcp 2.x:** the SDK renamed
   `clientInfo` to `client_info`. Now read from the `initialize` handshake and from the
-  stateless 2026-07-28 envelope; a test covers both handshakes (#182).
-
-### Fixed
-
+  stateless 2026-07-28 envelope; a test covers both handshakes (#182, #254).
 - **`ai-rem update` refreshes Claude Code plugins even when the client is current:**
   plugin versions follow tools-registry releases, not ai-rem's, so they used to lag
-  until the next ai-rem release. New `setup.py --plugins` does only that step (#245).
+  until the next ai-rem release. New `setup.py --plugins` does only that step (#245, #247).
 - **`ai-rem update --force`** reruns the setup even when every file is current, so a step
-  skipped last time (e.g. the mykeyvault build without node) can be caught up (#180).
+  skipped last time (e.g. the mykeyvault build without node) can be caught up (#180, #247).
 - **Pinning the extraction model in team setups:** docs describe a client key restricted
   to that model at the LLM gateway. `POST /api/models/config` now also checks admin rights
-  in the route itself (the middleware already did since #222).
+  in the route itself (the middleware already did since #222) (#246, #252).
+
+### Documentation
+
+- **Pairing without the installer:** `/api/pair/start` → approval → `/api/pair/poll`, where
+  the token goes, MCP config for Claude Code and OpenCode; no mykeyvault needed (#218, #251).
 
 ## [1.16.0] – 2026-12-01
 
@@ -1442,7 +1439,8 @@ the new instance recomputes them.
 - Compose network moved to IPv6 (`fd00:24:9:68::/64`, routed) (#76) and dual-stack
   bind instead of `uvicorn(host=…)`, with `HOST` now defaulting to `::` (#75).
 
-[Unreleased]: https://github.com/markus7h/ai-rem/compare/v1.16.0...HEAD
+[Unreleased]: https://github.com/markus7h/ai-rem/compare/v1.17.0...HEAD
+[1.17.0]: https://github.com/markus7h/ai-rem/compare/v1.16.0...v1.17.0
 [1.16.0]: https://github.com/markus7h/ai-rem/compare/v1.15.2...v1.16.0
 [1.15.2]: https://github.com/markus7h/ai-rem/compare/v1.15.1...v1.15.2
 [1.15.1]: https://github.com/markus7h/ai-rem/compare/v1.15.0...v1.15.1
