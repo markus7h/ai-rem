@@ -15,6 +15,12 @@ German).
 
 ## [Unreleased]
 
+### Changed
+
+- **ladybug 0.23.0.** An empty search term no longer matches every entity (`CONTAINS ''`
+  is true from 0.23), so content-free prompts still inject no knowledge. ladybug now
+  discards a corrupt `.wal.checkpoint` itself; the WAL guard stays for older versions (#228).
+
 ### Fixed
 
 - **`ai-rem update` refreshes Claude Code plugins even when the client is current:**
@@ -25,6 +31,9 @@ German).
 - **`POST /api/models/config` is admin-only:** any paired user could switch the
   extract/cleanup/embed models for the whole server. Docs describe how to pin the
   extraction model in team setups with a client key restricted at the LLM gateway.
+- **Pinning the extraction model in team setups:** docs describe a client key restricted
+  to that model at the LLM gateway. `POST /api/models/config` now also checks admin rights
+  in the route itself (the middleware already did since #222).
 
 ## [1.16.0] – 2026-12-01
 
