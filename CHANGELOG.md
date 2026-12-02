@@ -20,12 +20,28 @@ German).
 - **Extraction prompt is cache-friendly:** stable parts (base, active projects,
   preferences) come first, the per-session line and known tasks after them, so the LLM
   server can reuse the cached prefix instead of a full prefill each time (#198).
+### Added
+
+- **Team guards:** `AI_REM_ADMIN_USERS` names further admins with their own device token
+  (#214). `AI_REM_DENY_CONTEXTS`, `AI_REM_DENY_TYPES` and `AI_REM_DENY_SECRETS` make the
+  instance refuse private entries, whole types such as `Person`, or entries with a
+  recognisable secret — on `memory_add`, context changes and imports (#215, #216, #217).
+### Changed
+
+- **ladybug 0.23.0.** An empty search term no longer matches every entity (`CONTAINS ''`
+  is true from 0.23), so content-free prompts still inject no knowledge. ladybug now
+  discards a corrupt `.wal.checkpoint` itself; the WAL guard stays for older versions (#228).
 
 ### Fixed
 
-- **`POST /api/models/config` is admin-only:** any paired user could switch the
-  extract/cleanup/embed models for the whole server. Docs describe how to pin the
-  extraction model in team setups with a client key restricted at the LLM gateway.
+- **`ai-rem update` refreshes Claude Code plugins even when the client is current:**
+  plugin versions follow tools-registry releases, not ai-rem's, so they used to lag
+  until the next ai-rem release. New `setup.py --plugins` does only that step (#245).
+- **`ai-rem update --force`** reruns the setup even when every file is current, so a step
+  skipped last time (e.g. the mykeyvault build without node) can be caught up (#180).
+- **Pinning the extraction model in team setups:** docs describe a client key restricted
+  to that model at the LLM gateway. `POST /api/models/config` now also checks admin rights
+  in the route itself (the middleware already did since #222).
 
 ## [1.16.0] – 2026-12-01
 

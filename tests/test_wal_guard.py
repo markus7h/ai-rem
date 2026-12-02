@@ -71,17 +71,16 @@ def test_kaputte_checkpoint_datei_wird_weggeschoben(tmp_path):
     with open(p + ".wal.checkpoint", "wb") as f:
         f.write(os.urandom(4096))
 
-    # Ohne Guard kommt hier nur noch der RuntimeError.
-    with pytest.raises(RuntimeError):
-        ladybug.Database(p)
-
+    # Bis ladybug 0.22 scheiterte hier jeder Open; ab 0.23 verwirft ladybug die
+    # kaputte Datei selbst. In beiden Faellen: Daten da, Rest weg.
     db = server._open_database(p)
     assert _zeilen(db) == 50
     db.close()
 
     assert not os.path.exists(p + ".wal.checkpoint"), "Rest muss weg sein"
-    quarantaene = [f for f in os.listdir(tmp_path) if ".corrupt-" in f]
-    assert quarantaene, "Datei muss erhalten bleiben, nicht geloescht werden"
+    if server._WAL_LOSS:
+        quarantaene = [f for f in os.listdir(tmp_path) if ".corrupt-" in f]
+        assert quarantaene, "Datei muss erhalten bleiben, nicht geloescht werden"
 
 
 def test_kaputte_wal_wird_weggeschoben(tmp_path):
