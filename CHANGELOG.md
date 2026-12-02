@@ -17,6 +17,12 @@ German).
 
 ### Fixed
 
+- **`extra.client` was empty for MCP clients since mcp 2.x:** the SDK renamed
+  `clientInfo` to `client_info`. Now read from the `initialize` handshake and from the
+  stateless 2026-07-28 envelope; a test covers both handshakes (#182).
+
+### Fixed
+
 - **`POST /api/models/config` is admin-only:** any paired user could switch the
   extract/cleanup/embed models for the whole server. Docs describe how to pin the
   extraction model in team setups with a client key restricted at the LLM gateway.
