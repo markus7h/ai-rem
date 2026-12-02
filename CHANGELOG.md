@@ -15,6 +15,11 @@ German).
 
 ## [Unreleased]
 
+### Changed
+
+- **Extraction prompt is cache-friendly:** stable parts (base, active projects,
+  preferences) come first, the per-session line and known tasks after them, so the LLM
+  server can reuse the cached prefix instead of a full prefill each time (#198).
 ### Added
 
 - **Team guards:** `AI_REM_ADMIN_USERS` names further admins with their own device token
