@@ -125,6 +125,7 @@ Set in the Compose `.env`:
 | `AI_REM_LLM_API_KEY` | — | Bearer token for that endpoint. Empty = no `Authorization` header. Also served to paired clients via `GET /api/client-config` (preferred over `llm_api_key` in the setup-config), so workstations store no LLM key |
 | `AI_REM_TRUST_LOOPBACK` | `true` | `false` = loopback requests without `X-Forwarded-For` are no longer tokenless admin; in-container processes need a token too. Public paths like `/health` stay open |
 | `AI_REM_CLIENT_LLM` | `all` | Who receives `llm_url`/`llm_api_key` via `/api/client-config`: `all`, `admin` or `off`. The server keeps using both for the cleanup. Unknown value = `off` |
+| `AI_REM_UPDATE_CHECK` | `1` | `0` = don't look up the newest release on Docker Hub for `/manifest` (session-start update hint) |
 | `AI_REM_ADMIN_USERS` | — | Further admin users (comma-separated), each with their own device token |
 | `AI_REM_DENY_CONTEXTS` | — | Contexts the instance refuses to store, e.g. `private` |
 | `AI_REM_DENY_TYPES` | — | Entity types the instance refuses to store, e.g. `Person` |

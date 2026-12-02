@@ -15,6 +15,12 @@ German).
 
 ## [Unreleased]
 
+### Added
+
+- **Server update hint at session start:** `/manifest` carries `latest`, the newest
+  release on Docker Hub, fetched by the server once a day in the background (never inside
+  a request). The SessionStart hook shows `server ⚠ vX verfügbar` and tells the agent to
+  offer the update. `AI_REM_UPDATE_CHECK=0` turns it off (#152).
 ### Documentation
 
 - **Pairing without the installer:** `/api/pair/start` → approval → `/api/pair/poll`, where
