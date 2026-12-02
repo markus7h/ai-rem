@@ -100,6 +100,13 @@ Decision, Problem, Topic, Person) bleibt geteilt. Jede Entity hat eine Spalte `o
   (Default `markus`). Loopback ohne `X-Forwarded-For` zählt ebenfalls als Admin. Beim
   Update gehen alle bestehenden Tasks und Preferences an den Admin, für ihn ändert sich
   also nichts.
+- **Persönlich statt geteilt:** `context` (work/private/global) sagt, *worum* es geht, und
+  steuert, was eine Session zu sehen bekommt. Wer etwas *sehen darf*, regelt `owner`. Mit
+  `memory_add(..., personal=True)` gehört auch ein Topic, eine Decision usw. nur dir,
+  z. B. die Stundenabrechnung im work-Kontext: Kollegen finden sie weder in der Suche
+  noch im Kontext. Der Extractor setzt das bei Abrechnung, Gehalt, Urlaub/Krankheit,
+  Bewerbungen und Bewertungen über Kollegen selbst. `personal=False` teilt einen eigenen
+  Eintrag wieder; einen geteilten Eintrag persönlich machen darf nur ein Admin.
 - **Weitere Admins:** `AI_REM_ADMIN_USERS=anna,ben` macht diese Nutzer mit ihrem eigenen
   Gerätetoken zu Admins (Export, Backups, Cleanup, Freigaben unter `/pair`). Ihre Tasks und
   Preferences bleiben ihre eigenen, im Log steht der richtige Name.

@@ -114,7 +114,7 @@ LLM_TIMEOUT_S = 900
 
 SYSTEM_PROMPT_BASE = """OUTPUT: JSON nur. Kein Text.
 
-{"entities":[{"type":"Decision|Problem|Solution|Tool|Preference|Project|Topic|Task|Person","name":"<60 Zeichen","description":"1-3 Sätze","context":"private|work|"}],"relations":[{"from_name":"...","relation":"NUTZT|LÄUFT_AUF|GELÖST_DURCH|HÄNGT_AB_VON|INTEGRIERT_MIT|BEVORZUGT|ARBEITET_AN|GETROFFEN_VON|TEIL_VON","to_name":"..."}]}
+{"entities":[{"type":"Decision|Problem|Solution|Tool|Preference|Project|Topic|Task|Person","name":"<60 Zeichen","description":"1-3 Sätze","context":"private|work|","personal":false}],"relations":[{"from_name":"...","relation":"NUTZT|LÄUFT_AUF|GELÖST_DURCH|HÄNGT_AB_VON|INTEGRIERT_MIT|BEVORZUGT|ARBEITET_AN|GETROFFEN_VON|TEIL_VON","to_name":"..."}]}
 
 Leer: {"entities":[],"relations":[]}
 
@@ -126,6 +126,8 @@ Vor NEUANLAGE einer Preference pruefen, ob eine thematisch gleiche unter den bek
 
 context="private" für: persönliche/Heim-Infrastruktur — eigene Hosts, selbst-gehostete Dienste/Container, Home-Lab, Heimautomation, private Tools/Repos, ~/.claude
 context="work" nur: berufliche Beratung/Kunden
+
+personal=true (nur der Nutzer selbst sieht den Eintrag, Kollegen nicht — unabhängig von context): Stundenabrechnung/Zeiterfassung, Gehalt/Vertrag, Urlaub/Krankheit, Bewertungen über Kollegen, Bewerbungen. Sonst weglassen.
 
 NICHT speichern: Code-Pfade, git-log, Funktionsnamen, Rezepte, Smalltalk, triviale sofort-behobene Fehler.
 
@@ -609,6 +611,8 @@ def upsert_entity(client: MCPClient, ent: dict, origin: Optional[dict] = None,
         # Herkunft offen (Rückfrage beim SessionStart steht noch aus): lieber global
         # als geraten — sonst landeten KaiGuard-Tasks vor dem map-dir als [work].
         args["context"] = ctx
+    if ent.get("personal") is True:
+        args["personal"] = True
     res = client.call("memory_add", args)
     is_task = (stored_type or typ).lower() == "task"
     if is_task and tasks is not None:
