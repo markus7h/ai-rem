@@ -15,6 +15,12 @@ German).
 
 ## [Unreleased]
 
+### Added
+
+- **Team guards:** `AI_REM_ADMIN_USERS` names further admins with their own device token
+  (#214). `AI_REM_DENY_CONTEXTS`, `AI_REM_DENY_TYPES` and `AI_REM_DENY_SECRETS` make the
+  instance refuse private entries, whole types such as `Person`, or entries with a
+  recognisable secret — on `memory_add`, context changes and imports (#215, #216, #217).
 ### Changed
 
 - **ladybug 0.23.0.** An empty search term no longer matches every entity (`CONTAINS ''`

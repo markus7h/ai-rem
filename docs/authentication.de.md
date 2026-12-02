@@ -68,6 +68,15 @@ Decision, Problem, Topic, Person) bleibt geteilt. Jede Entity hat eine Spalte `o
   (Default `markus`). Loopback ohne `X-Forwarded-For` zählt ebenfalls als Admin. Beim
   Update gehen alle bestehenden Tasks und Preferences an den Admin, für ihn ändert sich
   also nichts.
+- **Weitere Admins:** `AI_REM_ADMIN_USERS=anna,ben` macht diese Nutzer mit ihrem eigenen
+  Gerätetoken zu Admins (Export, Backups, Cleanup, Freigaben unter `/pair`). Ihre Tasks und
+  Preferences bleiben ihre eigenen, im Log steht der richtige Name.
+- **Was die Instanz nicht speichert** (Teambetrieb): `AI_REM_DENY_CONTEXTS=private` lehnt
+  Einträge mit diesem Kontext ab, `AI_REM_DENY_TYPES=Person` ganze Typen,
+  `AI_REM_DENY_SECRETS=1` Einträge mit erkennbarem Secret (`Bearer …`, `token=…` mit Ziffer
+  im Wert). Das gilt für `memory_add`, Kontextwechsel und Import (Treffer werden
+  übersprungen); jede Ablehnung steht im Log. Secrets in Freitext fängt in erster Linie der
+  Extraktions-Prompt ab, der Server-Check ist das Netz darunter.
 - **Nutzer anlegen:** Den Installer auf dem Rechner der Person starten und den Code als
   Admin unter `/pair` freigeben, dabei im Feld „Nutzer“ den Namen eintragen. Der Server
   erzeugt einen neuen **Gerätetoken** für diesen Nutzer. Gespeichert wird nur dessen
@@ -112,7 +121,7 @@ und Loopback funktionieren unverändert weiter.
 - Geprüft werden Signatur (nur RS256/ES256/EdDSA — kein `none`, kein HS*), `iss`, `aud`,
   `exp`/`nbf` (60 s Toleranz). Unbekannte `kid` lädt den JWKS neu (Key-Rotation).
 - Der Claim-Wert ist der ai-rem-Nutzer: `markus` aus dem IdP sieht dieselben privaten
-  Tasks/Preferences wie die gekoppelten Geräte von `markus`; Admin ist nur `AI_REM_ADMIN_USER`.
+  Tasks/Preferences wie die gekoppelten Geräte von `markus`; Admins sind `AI_REM_ADMIN_USER` und `AI_REM_ADMIN_USERS`.
 - Discovery: `/.well-known/oauth-protected-resource` (RFC 9728); ein 401 trägt
   `WWW-Authenticate: Bearer resource_metadata="…"`.
 - Anforderungen an den IdP: Authorization Code + PKCE und konfigurierbare Audience
