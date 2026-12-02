@@ -48,6 +48,38 @@ SSH-Key eingerichtet ist) → Token bereits im Keychain → Kopplung → Eingabe
 überspringt die Keychain-Stufe und erneuert auf einem eingerichteten Rechner nur den
 Token — so rotiert man auch einen Geräte-Token.
 
+### Ohne Installer koppeln (nur MCP-Eintrag)
+
+Für Clients, die bewusst ohne `setup.py` und ohne Hooks laufen. mykeyvault ist dafür nicht
+nötig: Der Gerätetoken kommt allein aus der Kopplung.
+
+```bash
+S=https://<server>
+curl -s -XPOST $S/api/pair/start -H 'Content-Type: application/json' \
+     -d '{"device":"laptop-anna","platform":"manuell"}'
+# → {"pair_id":"…","code":"K7QF-2M9X","verify_url":"…/pair?code=K7QF-2M9X"}
+```
+
+Ein Admin gibt `verify_url` in der Web-UI frei und trägt dabei im Feld „Nutzer“ den Namen
+der Person ein. Danach holt die Person den Token genau einmal ab (innerhalb von 10 Minuten):
+
+```bash
+curl -s -XPOST $S/api/pair/poll -H 'Content-Type: application/json' -d '{"pair_id":"…"}'
+# → {"state":"approved","ai_rem_token":"…"}   vorher: {"state":"pending"}
+```
+
+Wo der Token landet, entscheidet ihr: Ohne Installer gibt es keinen Keychain-Eintrag. Am
+einfachsten als Env-Variable, die die MCP-Konfiguration referenziert, statt ihn im
+Klartext hineinzuschreiben:
+
+- Claude Code (`.mcp.json`): `{"mcpServers": {"ai-rem": {"type": "http", "url": "https://<server>/mcp", "headers": {"Authorization": "Bearer ${AI_REM_TOKEN}"}}}}`
+- OpenCode (`opencode.json`): `{"mcp": {"ai-rem": {"type": "remote", "url": "https://<server>/mcp", "headers": {"Authorization": "Bearer {env:AI_REM_TOKEN}"}}}}`
+
+Prüfen: `curl -s $S/api/token/verify -H "Authorization: Bearer $AI_REM_TOKEN"` →
+`{"user": "anna", "admin": false}`. Ohne Hooks gibt es keine automatische Extraktion und
+keinen Kontext beim Sitzungsstart; `memory_get_context` ruft das Modell dann laut
+Server-Instructions selbst auf. Widerrufen geht wie immer mit `ai-rem token revoke`.
+
 ### Andere Dienste: `GET /api/token/verify`
 
 Dienste wie tools-registry akzeptieren den ai-rem-Gerätetoken der Person statt eines
@@ -68,6 +100,15 @@ Decision, Problem, Topic, Person) bleibt geteilt. Jede Entity hat eine Spalte `o
   (Default `markus`). Loopback ohne `X-Forwarded-For` zählt ebenfalls als Admin. Beim
   Update gehen alle bestehenden Tasks und Preferences an den Admin, für ihn ändert sich
   also nichts.
+- **Weitere Admins:** `AI_REM_ADMIN_USERS=anna,ben` macht diese Nutzer mit ihrem eigenen
+  Gerätetoken zu Admins (Export, Backups, Cleanup, Freigaben unter `/pair`). Ihre Tasks und
+  Preferences bleiben ihre eigenen, im Log steht der richtige Name.
+- **Was die Instanz nicht speichert** (Teambetrieb): `AI_REM_DENY_CONTEXTS=private` lehnt
+  Einträge mit diesem Kontext ab, `AI_REM_DENY_TYPES=Person` ganze Typen,
+  `AI_REM_DENY_SECRETS=1` Einträge mit erkennbarem Secret (`Bearer …`, `token=…` mit Ziffer
+  im Wert). Das gilt für `memory_add`, Kontextwechsel und Import (Treffer werden
+  übersprungen); jede Ablehnung steht im Log. Secrets in Freitext fängt in erster Linie der
+  Extraktions-Prompt ab, der Server-Check ist das Netz darunter.
 - **Nutzer anlegen:** Den Installer auf dem Rechner der Person starten und den Code als
   Admin unter `/pair` freigeben, dabei im Feld „Nutzer“ den Namen eintragen. Der Server
   erzeugt einen neuen **Gerätetoken** für diesen Nutzer. Gespeichert wird nur dessen
@@ -112,7 +153,7 @@ und Loopback funktionieren unverändert weiter.
 - Geprüft werden Signatur (nur RS256/ES256/EdDSA — kein `none`, kein HS*), `iss`, `aud`,
   `exp`/`nbf` (60 s Toleranz). Unbekannte `kid` lädt den JWKS neu (Key-Rotation).
 - Der Claim-Wert ist der ai-rem-Nutzer: `markus` aus dem IdP sieht dieselben privaten
-  Tasks/Preferences wie die gekoppelten Geräte von `markus`; Admin ist nur `AI_REM_ADMIN_USER`.
+  Tasks/Preferences wie die gekoppelten Geräte von `markus`; Admins sind `AI_REM_ADMIN_USER` und `AI_REM_ADMIN_USERS`.
 - Discovery: `/.well-known/oauth-protected-resource` (RFC 9728); ein 401 trägt
   `WWW-Authenticate: Bearer resource_metadata="…"`.
 - Anforderungen an den IdP: Authorization Code + PKCE und konfigurierbare Audience

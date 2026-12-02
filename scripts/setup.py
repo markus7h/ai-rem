@@ -1448,6 +1448,7 @@ USAGE = '''ai-rem Setup — Claude Code / opencode / weitere Frontends einrichte
   setup.py [--client claude,opencode,generic|auto] [--yes] [--pair]
   setup.py --update [--client …]     nur ausgelieferte Dateien auffrischen
   setup.py --pair-only               nur den Geraete-Token neu holen
+  setup.py --plugins                 nur Claude-Code-Plugins aus dem Marketplace aktualisieren
   setup.py --uninstall --client X    ein Ziel wieder entfernen
 
 Ohne Option laeuft das komplette Setup und baut die Installation um.'''
@@ -1461,7 +1462,7 @@ def parse_args(argv):
         print(USAGE)
         sys.exit(0)
     unknown = [a for a in argv if a.startswith('-') and a not in
-               ('--update', '--uninstall', '--yes', '-y', '--pair', '--pair-only', '--client')
+               ('--update', '--uninstall', '--yes', '-y', '--pair', '--pair-only', '--plugins', '--client')
                and not a.startswith('--client=')]
     if unknown:
         print('✗ Unbekannte Option: %s' % ', '.join(unknown))
@@ -1469,7 +1470,7 @@ def parse_args(argv):
         sys.exit(2)
     args = {'update': '--update' in argv, 'uninstall': '--uninstall' in argv, 'targets': [],
             'yes': '--yes' in argv or '-y' in argv, 'pair': '--pair' in argv,
-            'pair_only': '--pair-only' in argv}
+            'pair_only': '--pair-only' in argv, 'plugins': '--plugins' in argv}
     for i, a in enumerate(argv):
         val = ''
         if a == '--client' and i + 1 < len(argv):
@@ -2098,6 +2099,11 @@ def main():
     ASSUME_YES = args['yes']
     if args['pair_only']:
         return pair_only()
+    if args['plugins']:
+        # Plugin-Versionen haengen am tools-registry-Release, nicht an ai-rem (#245).
+        ensure_plugins(shutil.which('claude'))
+        print('Neue Plugin-Versionen wirken nach einem Neustart von Claude Code.')
+        return
     if args['uninstall']:
         return uninstall(args['targets'])
     if args['update']:

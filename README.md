@@ -384,7 +384,8 @@ with every release that touches one of them:
 
 ```bash
 ai-rem update --check   # report only, exit 1 if anything is behind
-ai-rem update           # pull the new files for every installed frontend, then restart them
+ai-rem update           # pull the new files for every installed frontend and update Claude Code plugins, then restart them
+ai-rem update --force   # rerun the setup even when every file is current (e.g. a skipped mykeyvault build)
 ```
 
 The Claude session-start hook and the opencode plugin compare the local copies
