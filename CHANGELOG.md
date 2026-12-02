@@ -17,9 +17,9 @@ German).
 
 ### Fixed
 
-- **`POST /api/models/config` is admin-only:** any paired user could switch the
-  extract/cleanup/embed models for the whole server. Docs describe how to pin the
-  extraction model in team setups with a client key restricted at the LLM gateway.
+- **Pinning the extraction model in team setups:** docs describe a client key restricted
+  to that model at the LLM gateway. `POST /api/models/config` now also checks admin rights
+  in the route itself (the middleware already did since #222).
 
 ## [1.16.0] – 2026-12-01
 
