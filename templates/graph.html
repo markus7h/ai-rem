@@ -82,24 +82,28 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const PAL=['#388e3c','#1565c0','#c62828','#6a1b9a','#ef6c00','#00838f','#ad1457','#558b00','#4527a0','#795548','#546e7a'];
 let G=null, net=null, COL={}, EMAP={}, SEL=null, FOCUS=null, QT=null;
 const MAX_NODES=500;  // vis-network wird darüber zäh
-// Anker (Seeds) + Nachbarn bis Distanz depth (BFS), Seeds zuerst, gekappt auf limit.
-// Ohne showIso fallen Knoten ohne Kante zu einem anderen sichtbaren Knoten weg (Seeds bleiben).
+// Auswahl per BFS, damit das Limit nur am Rand abschneidet und Nachbarn mitkommen:
+// mit Seeds ab den Treffern bis Distanz depth, sonst je Komponente ab dem Knoten mit den meisten Kanten.
+// Ohne showIso fallen Knoten ohne Kante zu einem anderen gezeigten Knoten weg (Seeds bleiben).
 function pick(ents,rels,seeds,depth,limit,showIso){
-  if(!showIso){
-    const ids=new Set(ents.map(e=>e.id)), linked=new Set();
-    rels.forEach(r=>{if(r.from_id!==r.to_id&&ids.has(r.from_id)&&ids.has(r.to_id)){linked.add(r.from_id);linked.add(r.to_id);}});
-    ents=ents.filter(e=>linked.has(e.id)||(seeds&&seeds.has(e.id)));
-  }
+  const ids=new Set(ents.map(e=>e.id)), byId=new Map(ents.map(e=>[e.id,e])), adj=new Map();
+  const link=(a,b)=>{if(!adj.has(a))adj.set(a,[]);adj.get(a).push(b);};
+  rels.forEach(r=>{if(r.from_id!==r.to_id&&ids.has(r.from_id)&&ids.has(r.to_id)){link(r.from_id,r.to_id);link(r.to_id,r.from_id);}});
+  const deg=i=>(adj.get(i)||[]).length, order=[], dist=new Map();
+  const bfs=(k,maxD)=>{for(;k<order.length;k++){const i=order[k];if(dist.get(i)>=maxD)continue;
+    for(const j of adj.get(i)||[])if(!dist.has(j)){dist.set(j,dist.get(i)+1);order.push(j);}}};
   if(seeds){
-    const nb=new Set(seeds);
-    for(let d=0;d<depth;d++){
-      const cur=new Set(nb);  // Snapshot: genau eine Distanz pro Runde
-      rels.forEach(r=>{if(cur.has(r.from_id))nb.add(r.to_id);if(cur.has(r.to_id))nb.add(r.from_id);});
-    }
-    ents=ents.filter(e=>nb.has(e.id));
-    ents=[...ents.filter(e=>seeds.has(e.id)),...ents.filter(e=>!seeds.has(e.id))];
+    [...seeds].filter(i=>ids.has(i)).forEach(i=>{dist.set(i,0);order.push(i);});
+    bfs(0,depth);
+  }else{
+    [...ids].sort((a,b)=>deg(b)-deg(a)).forEach(s=>{
+      if(dist.has(s)||(!showIso&&!deg(s)))return;
+      dist.set(s,0);order.push(s);bfs(order.length-1,Infinity);
+    });
   }
-  return {total:ents.length,ents:ents.slice(0,limit)};
+  let out=order.slice(0,limit);
+  if(!showIso){const S=new Set(out);out=out.filter(i=>(seeds&&seeds.has(i))||(adj.get(i)||[]).some(j=>S.has(j)));}
+  return {total:order.length,ents:out.map(i=>byId.get(i))};
 }
 const HIDE=new Set();  // ausgeblendete Typen (Tag-Filter via Legende)
 function colorFor(t){if(!(t in COL))COL[t]=PAL[Object.keys(COL).length%PAL.length];return COL[t];}
