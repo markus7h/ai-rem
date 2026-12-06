@@ -66,7 +66,9 @@ a{color:var(--accent);text-decoration:none}a:hover{color:var(--ah)}
       <option value="private">private</option>
       <option value="__global">global (ohne Tag)</option>
     </select></label>
+  <label class="muted">Stichwort <input type="search" id="q" placeholder="Name/Beschreibung…" style="width:12em" oninput="clearTimeout(QT);QT=setTimeout(build,300)"></label>
   <label class="muted"><input type="checkbox" id="arch" onchange="build()"> archivierte zeigen</label>
+  <label class="muted"><input type="checkbox" id="iso" onchange="build()"> ohne Verbindung zeigen</label>
   <label class="muted"><input type="checkbox" id="phys" checked onchange="net&&net.setOptions({physics:{enabled:this.checked}})"> Physik</label>
   <label class="muted"><input type="checkbox" id="focus" onchange="setFocus()"> nur Verbundene</label>
   <label class="muted">Distanz <input type="number" id="depth" value="1" min="1" style="width:3em" onchange="build()"></label>
@@ -78,7 +80,27 @@ a{color:var(--accent);text-decoration:none}a:hover{color:var(--ah)}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const PAL=['#388e3c','#1565c0','#c62828','#6a1b9a','#ef6c00','#00838f','#ad1457','#558b00','#4527a0','#795548','#546e7a'];
-let G=null, net=null, COL={}, EMAP={}, SEL=null, FOCUS=null;
+let G=null, net=null, COL={}, EMAP={}, SEL=null, FOCUS=null, QT=null;
+const MAX_NODES=500;  // vis-network wird darüber zäh
+// Anker (Seeds) + Nachbarn bis Distanz depth (BFS), Seeds zuerst, gekappt auf limit.
+// Ohne showIso fallen Knoten ohne Kante zu einem anderen sichtbaren Knoten weg (Seeds bleiben).
+function pick(ents,rels,seeds,depth,limit,showIso){
+  if(!showIso){
+    const ids=new Set(ents.map(e=>e.id)), linked=new Set();
+    rels.forEach(r=>{if(r.from_id!==r.to_id&&ids.has(r.from_id)&&ids.has(r.to_id)){linked.add(r.from_id);linked.add(r.to_id);}});
+    ents=ents.filter(e=>linked.has(e.id)||(seeds&&seeds.has(e.id)));
+  }
+  if(seeds){
+    const nb=new Set(seeds);
+    for(let d=0;d<depth;d++){
+      const cur=new Set(nb);  // Snapshot: genau eine Distanz pro Runde
+      rels.forEach(r=>{if(cur.has(r.from_id))nb.add(r.to_id);if(cur.has(r.to_id))nb.add(r.from_id);});
+    }
+    ents=ents.filter(e=>nb.has(e.id));
+    ents=[...ents.filter(e=>seeds.has(e.id)),...ents.filter(e=>!seeds.has(e.id))];
+  }
+  return {total:ents.length,ents:ents.slice(0,limit)};
+}
 const HIDE=new Set();  // ausgeblendete Typen (Tag-Filter via Legende)
 function colorFor(t){if(!(t in COL))COL[t]=PAL[Object.keys(COL).length%PAL.length];return COL[t];}
 function toggleType(t){HIDE.has(t)?HIDE.delete(t):HIDE.add(t);build();}
@@ -104,15 +126,12 @@ function build(){
     if(cf==='__global'?e.context!=='':cf&&e.context!==cf)return false;
     return !HIDE.has(e.type);
   });
-  if($('focus').checked&&FOCUS){  // fixer Anker + Nachbarn bis Distanz n (BFS)
-    const depth=Math.max(1,+$('depth').value||1);
-    const nb=new Set([FOCUS]);
-    for(let d=0;d<depth;d++){
-      const cur=new Set(nb);  // Snapshot: genau eine Distanz pro Runde
-      G.relations.forEach(r=>{if(cur.has(r.from_id))nb.add(r.to_id);if(cur.has(r.to_id))nb.add(r.from_id);});
-    }
-    ents=ents.filter(e=>nb.has(e.id));
-  }
+  const q=$('q').value.trim().toLowerCase();
+  let seeds=null;  // Stichwort-Treffer und/oder fixer Fokus-Anker
+  if(q)seeds=new Set(ents.filter(e=>(e.name+' '+(e.description||'')).toLowerCase().includes(q)).map(e=>e.id));
+  if($('focus').checked&&FOCUS)(seeds=seeds||new Set()).add(FOCUS);
+  const p=pick(ents,G.relations,seeds,Math.max(1,+$('depth').value||1),MAX_NODES,$('iso').checked);
+  ents=p.ents;
   const ok=new Set(ents.map(e=>e.id));
   EMAP={}; ents.forEach(e=>EMAP[e.id]=e);
   const nodes=ents.map(e=>({id:e.id,label:e.name,color:colorFor(e.type),
@@ -121,7 +140,7 @@ function build(){
   const edges=G.relations.filter(r=>ok.has(r.from_id)&&ok.has(r.to_id)).map(r=>({
     from:r.from_id,to:r.to_id,label:r.relation,arrows:'to',
     font:{size:10,color:'#888',strokeWidth:3,strokeColor:'#fafafa'},color:{color:'#ccc'}}));
-  $('cnt').textContent=`${nodes.length} Knoten · ${edges.length} Kanten`;
+  $('cnt').textContent=(p.total>nodes.length?`${nodes.length} von ${p.total} Knoten (Limit ${MAX_NODES})`:`${nodes.length} Knoten`)+` · ${edges.length} Kanten`;
   net=new vis.Network($('net'),{nodes,edges},{
     physics:{enabled:$('phys').checked,stabilization:{iterations:150},barnesHut:{springLength:130}},
     interaction:{hover:true}});
