@@ -15,6 +15,13 @@ German).
 
 ## [Unreleased]
 
+### Added
+
+- `/graph`: keyword field selects a context (matches in name/description plus
+  their neighbors up to the set distance), view capped at 500 nodes (matches
+  first), nodes without connections hidden by default with a "show unconnected"
+  toggle (#260).
+
 ## [1.18.0] – 2026-12-02
 
 ### Added
