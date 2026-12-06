@@ -30,12 +30,12 @@ RELS = [{"from_id": "a", "to_id": "b"}, {"from_id": "b", "to_id": "c"}, {"from_i
 
 
 def test_no_seeds_caps_at_limit():
-    assert _pick(ENTS, RELS, None, 1, 3) == {"total": 5, "ids": ["a", "b", "c"]}
+    assert _pick(ENTS, RELS, None, 1, 3) == {"total": 5, "ids": ["b", "a", "c"]}  # BFS ab dem Knoten mit den meisten Kanten
 
 
 def test_seeds_with_neighbors_seeds_first():
     assert _pick(ENTS, RELS, ["c"], 1, 500) == {"total": 2, "ids": ["c", "b"]}
-    assert _pick(ENTS, RELS, ["c"], 2, 500)["ids"] == ["c", "a", "b"]
+    assert _pick(ENTS, RELS, ["c"], 2, 500)["ids"] == ["c", "b", "a"]
 
 
 def test_seeds_survive_limit():
@@ -56,3 +56,12 @@ def test_isolated_hidden_by_default_view():
 def test_isolated_seed_stays_visible():
     ents = ENTS + [{"id": "x"}]
     assert _pick(ents, RELS, ["x"], 1, 500, show_iso=False)["ids"] == ["x"]
+
+
+def test_limit_does_not_strand_nodes():
+    # Regression: Export-Reihenfolge p1,p2,p3,q1,q2,q3 + Limit 3 zeigte früher p1,p2,p3 ohne jede Kante
+    ents = [{"id": i} for i in ["p1", "p2", "p3", "q1", "q2", "q3"]]
+    rels = [{"from_id": f"p{n}", "to_id": f"q{n}"} for n in (1, 2, 3)]
+    ids = _pick(ents, rels, None, 1, 3, show_iso=False)["ids"]
+    shown = set(ids)
+    assert ids and all(any((r["from_id"] == i and r["to_id"] in shown) or (r["to_id"] == i and r["from_id"] in shown) for r in rels) for i in ids)

@@ -22,6 +22,12 @@ German).
   first), nodes without connections hidden by default with a "show unconnected"
   toggle (#260).
 
+### Fixed
+
+- `/graph`: the 500-node cap no longer strands nodes. The selection now walks the
+  graph from the best-connected nodes so neighbors stay together, and nodes left
+  without a visible edge are dropped (114 of 500 were isolated before).
+
 ## [1.18.0] – 2026-12-02
 
 ### Added
