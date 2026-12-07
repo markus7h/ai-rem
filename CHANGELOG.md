@@ -28,6 +28,16 @@ German).
   graph from the best-connected nodes so neighbors stay together, and nodes left
   without a visible edge are dropped (114 of 500 were isolated before).
 
+### Security
+
+- **Extraction prompt forbids secret values:** the extraction system prompt now tells the
+  model never to put passwords, tokens, API keys, private keys, IBANs or URL credentials
+  into `name`/`description`, only a note such as "token stored in mykeyvault". Masking by
+  pattern was dropped on purpose: the router runs in-house and no pattern catches a
+  password made of letters alone. `AI_REM_EXTRACT_THINKING=0` keeps thinking blocks
+  (Claude `thinking`, opencode `reasoning`) out of the text sent to the model
+  (default `1`, unchanged) (#241).
+
 ## [1.18.0] – 2026-12-02
 
 ### Added
