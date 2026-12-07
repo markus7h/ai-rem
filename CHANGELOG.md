@@ -15,6 +15,8 @@ German).
 
 ## [Unreleased]
 
+## [1.21.0] – 2026-12-07
+
 ### Changed
 
 - **Preferences are areas, approved by you:** one preference is one area holding its wishes as
@@ -24,11 +26,14 @@ German).
   not created: it is kept as a suggestion (`extra.pending`), stays out of the session context and
   is approved in `/prefs`, which gained a new-area form and approve/reject actions. Suggestions
   from the setup seed now go through the same approval route. The transcript extractor emits no
-  preferences at all and no longer sends the full preference list in its prompt.
-- `get_context` shows `CONTEXT_PREF_CHARS` characters per area (default 400, was a hard 120) so an
-  area's wishes are visible, and `AI_REM_PREF_MAX` (default 12) caps how many areas exist. Dropped
-  with the guard: the semantic duplicate check for new preferences (threshold 0.65) — an exact
-  existing area name is the only write target now, so a similar name becomes a suggestion.
+  preferences at all and no longer sends the full preference list in its prompt (#268).
+- `get_context` shows `CONTEXT_PREF_CHARS` characters per area (default 400, was a hard 120), so
+  an area's wishes are visible, and `AI_REM_PREF_MAX` (default 12) caps how many areas exist
+  (#268). Dropped with the guard: the semantic duplicate check for new preferences (threshold
+  0.65) — an exact existing area name is the only write target now, a similar name becomes a
+  suggestion.
+- `/graph`: the node limit steps in 500s (default 500) and the misleading "nur Verbundene"
+  toggle is renamed "Fokus auf Auswahl" (#266).
 
 ## [1.20.0] – 2026-12-07
 
@@ -1504,7 +1509,8 @@ the new instance recomputes them.
 - Compose network moved to IPv6 (`fd00:24:9:68::/64`, routed) (#76) and dual-stack
   bind instead of `uvicorn(host=…)`, with `HOST` now defaulting to `::` (#75).
 
-[Unreleased]: https://github.com/markus7h/ai-rem/compare/v1.20.0...HEAD
+[Unreleased]: https://github.com/markus7h/ai-rem/compare/v1.21.0...HEAD
+[1.21.0]: https://github.com/markus7h/ai-rem/compare/v1.20.0...v1.21.0
 [1.20.0]: https://github.com/markus7h/ai-rem/compare/v1.19.0...v1.20.0
 [1.19.0]: https://github.com/markus7h/ai-rem/compare/v1.18.0...v1.19.0
 [1.18.0]: https://github.com/markus7h/ai-rem/compare/v1.17.0...v1.18.0
