@@ -15,6 +15,8 @@ German).
 
 ## [Unreleased]
 
+## [1.20.0] – 2026-12-07
+
 ### Changed
 
 - **Tasks are created on demand only:** nothing writes a task by itself any more. The
@@ -23,7 +25,7 @@ German).
   entry into a task. The `ExitPlanMode` plan hook (`hooks/save-plan.py`) is removed, so a
   finalized plan stays a file; the client setup unregisters a hook entry left by earlier
   runs and deletes the deployed file. Dropped with it: the `is_step_task()` name filter,
-  which is unreachable once no task is created.
+  which is unreachable once no task is created. (#264)
 
 ## [1.19.0] – 2026-12-07
 
@@ -1484,7 +1486,8 @@ the new instance recomputes them.
 - Compose network moved to IPv6 (`fd00:24:9:68::/64`, routed) (#76) and dual-stack
   bind instead of `uvicorn(host=…)`, with `HOST` now defaulting to `::` (#75).
 
-[Unreleased]: https://github.com/markus7h/ai-rem/compare/v1.19.0...HEAD
+[Unreleased]: https://github.com/markus7h/ai-rem/compare/v1.20.0...HEAD
+[1.20.0]: https://github.com/markus7h/ai-rem/compare/v1.19.0...v1.20.0
 [1.19.0]: https://github.com/markus7h/ai-rem/compare/v1.18.0...v1.19.0
 [1.18.0]: https://github.com/markus7h/ai-rem/compare/v1.17.0...v1.18.0
 [1.17.0]: https://github.com/markus7h/ai-rem/compare/v1.16.0...v1.17.0
