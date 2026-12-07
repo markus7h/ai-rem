@@ -15,6 +15,8 @@ German).
 
 ## [Unreleased]
 
+## [1.19.0] – 2026-12-07
+
 ### Added
 
 - `/graph`: keyword field selects a context (matches in name/description plus
@@ -26,7 +28,7 @@ German).
 
 - `/graph`: the 500-node cap no longer strands nodes. The selection now walks the
   graph from the best-connected nodes so neighbors stay together, and nodes left
-  without a visible edge are dropped (114 of 500 were isolated before).
+  without a visible edge are dropped (114 of 500 were isolated before). (#261)
 
 ### Security
 
@@ -36,7 +38,7 @@ German).
   pattern was dropped on purpose: the router runs in-house and no pattern catches a
   password made of letters alone. `AI_REM_EXTRACT_THINKING=0` keeps thinking blocks
   (Claude `thinking`, opencode `reasoning`) out of the text sent to the model
-  (default `1`, unchanged) (#241).
+  (default `1`, unchanged) (#241, #262).
 
 ## [1.18.0] – 2026-12-02
 
@@ -1472,7 +1474,8 @@ the new instance recomputes them.
 - Compose network moved to IPv6 (`fd00:24:9:68::/64`, routed) (#76) and dual-stack
   bind instead of `uvicorn(host=…)`, with `HOST` now defaulting to `::` (#75).
 
-[Unreleased]: https://github.com/markus7h/ai-rem/compare/v1.18.0...HEAD
+[Unreleased]: https://github.com/markus7h/ai-rem/compare/v1.19.0...HEAD
+[1.19.0]: https://github.com/markus7h/ai-rem/compare/v1.18.0...v1.19.0
 [1.18.0]: https://github.com/markus7h/ai-rem/compare/v1.17.0...v1.18.0
 [1.17.0]: https://github.com/markus7h/ai-rem/compare/v1.16.0...v1.17.0
 [1.16.0]: https://github.com/markus7h/ai-rem/compare/v1.15.2...v1.16.0
