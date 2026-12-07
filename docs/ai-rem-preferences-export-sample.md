@@ -8,8 +8,8 @@ date: 2026-12-07
 Diese Datei enthält 9 Verhaltensregeln (Entity-Typ `Preference`), bereinigt um Hostnamen, Benutzernamen, Pfade, Keys und Vault-Einträge. Bitte jede Regel unten importieren:
 
 1. Pro `###`-Abschnitt prüfen, ob eine Preference mit gleichem Namen existiert (`memory_search`). Falls ja: updaten statt duplizieren.
-2. Anlegen mit `memory_add(name="<Überschrift>", type="Preference", description="<Inhalt des Abschnitts>")`. Kein `context` setzen (globale Regeln).
-3. Die Kern-Regel steht absichtlich in den ersten ~120 Zeichen (vor `Why:`), weil `get_context` darauf kürzt. Diese Reihenfolge beibehalten.
+2. Neue Bereiche entstehen nur per Freigabe: in `/prefs` über das Formular "Neuer Bereich" (Name = Überschrift, Text = Inhalt des Abschnitts) anlegen, oder per `memory_add(name="<Überschrift>", type="Preference", description="<Inhalt>")` vorschlagen und in `/prefs` freigeben. Kein `context` setzen (globale Regeln). Maximal `AI_REM_PREF_MAX` Bereiche (Default 12).
+3. Die Kern-Regel steht absichtlich vorn (vor `Why:`), weil `get_context` pro Bereich nur `CONTEXT_PREF_CHARS` Zeichen zeigt (Default 400). Diese Reihenfolge beibehalten. Einzelne Wünsche später per `extra={"add_wish": "…"}` anhängen, nie den Text neu schreiben.
 4. Optional anpinnen, damit sie jede Session als Routine erscheinen (Admin-Op, z. B. `ai-rem preference-update` bzw. `/ai-rem:prefedit`).
 5. Platzhalter in `<spitzen Klammern>` an die eigene Umgebung anpassen oder den Punkt weglassen, wenn er dort nicht zutrifft.
 

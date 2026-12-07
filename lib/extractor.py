@@ -553,6 +553,10 @@ def upsert_entity(client: MCPClient, ent: dict, origin: Optional[dict] = None,
         stored_type = typ  # Zeile ohne Typ-Praefix (aeltere Server): LLM-Typ annehmen
     done = _done_text(descr)
 
+    if stored_type.lower() == "preference":
+        # Bestehende Regel nie unter anderem Typ ueberschreiben.
+        return f"[skip]   Preference nur per Freigabe: {name}"
+
     if typ.lower() == "task" and stored_type != "Task":
         # Tasks nur on-demand: angelegt werden sie per memory_add, /tasks-UI oder CLI.
         # Der Extraktor schliesst bestehende Tasks und macht aus einer bestehenden

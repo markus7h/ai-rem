@@ -100,6 +100,8 @@ Vier Claude-Code-Hooks — alle vom Client-Setup deployt — halten den Graph be
 
 → **[Hooks & Automatisierung im Detail](docs/hooks-and-automation.de.md)**
 
+> **Hinweis:** Tasks und Preferences werden nur noch manuell angelegt. Installationen, in denen der Extraktor vorher lief, tragen meist automatisch erzeugte Tasks und Regeln mit sich: einmal aufräumen (`/memory-cleanup`, `/tasks`- und `/prefs`-UI) und Preferences zu wenigen Bereichen zusammenfassen. Ein bereinigtes Beispiel eines solchen Sets, mit Import-Anleitung für eine andere ai-rem-Instanz, liegt unter [docs/ai-rem-preferences-export-sample.md](docs/ai-rem-preferences-export-sample.md).
+
 ---
 
 ## Voraussetzungen

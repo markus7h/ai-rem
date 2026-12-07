@@ -15,6 +15,13 @@ German).
 
 ## [Unreleased]
 
+### Changed
+
+- The extractor no longer overwrites an existing preference when the model reports it
+  under another type. README recommends a one-time cleanup of auto-generated tasks and
+  preferences and links a sanitized sample set with import instructions
+  (`docs/ai-rem-preferences-export-sample.md`).
+
 ## [1.22.0] – 2026-12-07
 
 ### Added
