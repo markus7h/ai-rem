@@ -78,7 +78,7 @@ class _RingHandler(logging.Handler):
 
 logging.getLogger().addHandler(_RingHandler())
 
-VERSION = "1.21.0"
+VERSION = "1.22.0"
 # LADYBUG_* sind die aktuellen Namen; die KUZU_*-Fallbacks halten bestehende
 # .env-Dateien am Laufen (ai-rem lief bis v0.8.32 auf dem inzwischen
 # archivierten Kuzu, LadybugDB ist dessen gepflegter Fork).
@@ -2342,7 +2342,7 @@ async def client_config_route(request: Request) -> JSONResponse:
     Nicht in _PUBLIC_PATH_PREFIXES: die AuthMiddleware verlangt Bearer-Token
     (bzw. UI-Cookie/echtes Loopback). Vault-Felder identisch zu /api/pair/poll,
     damit der Client beide Quellen gleich verarbeitet; ohne AI_REM_PAIR_VAULT_TOKEN
-    bleiben sie leer und mykeyvault faellt beim Client auf HTTP zurueck.
+    bleibt der vault_token leer und der Client nimmt sein eigenes Geraetetoken.
     """
     llm_url, llm_key = _client_llm()
     return JSONResponse({
@@ -2350,8 +2350,11 @@ async def client_config_route(request: Request) -> JSONResponse:
         "llm_url": llm_url,
         "llm_api_key": llm_key,
         "models": _models_cfg(),
-        # Der Vault ist der des Admins — andere Nutzer bekommen ihn nicht.
-        "vault_url": _pair_vault_url() if _is_admin() else "",
+        # Die URL ist kein Geheimnis und jeder Gekoppelte braucht sie: ohne geteilten
+        # Token geht er mit seinem eigenen Geraetetoken zum Vault, der fragt es bei
+        # ai-rem nach (VAULT_VERIFY_URL, mykeyvault v1.6.0). Der geteilte Token bleibt
+        # Admin-Sache — er ist die Vollmacht, nicht der Zugang.
+        "vault_url": _pair_vault_url(),
         "vault_token": AI_REM_PAIR_VAULT_TOKEN if _is_admin() else "",
         "user": _current_user(),
         "context_rules": _context_rules(),

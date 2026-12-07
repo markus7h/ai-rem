@@ -98,6 +98,8 @@ ruff noch ein Test je gesehen hat. Als Dateien werden sie normal geprüft.
 
 **Auth:** ai-rem und mykeyvault-mcp teilen sich denselben Bearer-Token (`ai-rem-api-token`, als `MCP_AUTH_TOKEN`); `vault-api` verwendet ihn als `VAULT_API_TOKEN`. Der Token stammt aus Vaultwarden; der Server bekommt ihn per `deploy.sh` in die `.env`, Clients einmal per Geräte-Kopplung (oder SSH) in den OS-Keychain. Vault-Zugang und LLM-Router-Key holen Clients seit 1.7 pro Lauf über `GET /api/client-config`, gespeichert wird davon nichts.
 
+Seit mykeyvault v1.6.0 hängt der Vault-Zugang nicht an diesem einen Token: `vault-api` fragt unbekannte Bearer über `VAULT_VERIFY_URL` an der ai-rem-Verifier-Route (`GET /api/token/verify`) ab und akzeptiert damit Gerätetoken je Person. Der MCP-Proxy reicht den Bearer seines Aufrufers durch, `vault-api` führt ein Access-Log (`access user=… aktion item=…`, niemals ein Secret-Wert). Der geteilte Token bleibt die Vollmacht des Admins. Zugang ist Inhalt — eine Item-Freigabeliste je Person gibt es bewusst nicht.
+
 > **Hinweis:** `mykeyvault-mcp` läuft produktiv als HTTP-MCP-Container (`:3458`, `https://mykeyvault.lan/mcp`). Der Repo-Code (`mcp/src/index.ts`) zeigt noch die ältere stdio-Variante — das Repo hängt hier hinter der Produktion. Dieses Diagramm bildet die deployte Realität ab.
 >
 > **Hostnamen-Konvention (seit 2026-06-11):** Alles, was zu mykeyvault gehört, läuft unter dem einen Hostnamen `mykeyvault.lan` mit pfadbasiertem Caddy-Routing (`/mcp*` → mykeyvault-mcp, vault-api-Pfade → vault-api, Rest → Vaultwarden). Die früheren Spezial-Hostnamen `keyvault-mcp.lan` und `keyvault-api.lan` sind abgeschafft.

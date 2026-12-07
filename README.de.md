@@ -1,6 +1,6 @@
 # ai-rem — Knowledge Graph Memory für KI-Coding-Agenten
 
-> Diese Dokumentation bezieht sich auf **[v1.21.0](https://github.com/markus7h/ai-rem/releases/tag/v1.21.0)**.
+> Diese Dokumentation bezieht sich auf **[v1.22.0](https://github.com/markus7h/ai-rem/releases/tag/v1.22.0)**.
 > Die englische [README.md](README.md) ist die kanonische, ausführlichste Referenz.
 > **v1.0.0 ersetzt das archivierte [Kuzu](https://github.com/kuzudb/kuzu) durch
 > [LadybugDB](https://github.com/LadybugDB/ladybug).** Die Dateiformate sind **nicht**
@@ -328,7 +328,7 @@ Auf **nativem Windows** (PowerShell, kein WSL nötig): `irm http://<SERVER_IP>:3
 Das Setup installiert die `ai-rem`-CLI und richtet danach jedes gefundene Frontend ein (`claude`, `opencode`; keins von beiden → `generic`-Snippets). Es ist idempotent und braucht auf dem Rechner keine Vorbereitung:
 
 - **Kein SSH-Key nötig.** Ohne ihn zeigt das Setup einen Code und öffnet `/pair` im Browser; dort freigeben (eingeloggt in der Web-UI, geht auch am Handy), und das Setup läuft mit dem ai-rem-Token weiter. ([So funktioniert die Kopplung](docs/authentication.de.md#neuen-rechner-koppeln-ohne-ssh))
-- **Ein Secret pro Gerät.** Der ai-rem-Token landet im OS-Keychain (macOS Keychain, Linux libsecret, Windows Credential Manager) — sonst wird auf dem Rechner nichts gespeichert. LLM-Router-Key und mykeyvault-Zugang holen sich die Clients pro Lauf vom Server (`/api/client-config`); eine Rotation ist damit nur noch eine Änderung am Server. `AI_REM_CLIENT_LLM=admin|off` hält den LLM-Key von den Geräten anderer Nutzer fern.
+- **Ein Secret pro Gerät.** Der ai-rem-Token landet im OS-Keychain (macOS Keychain, Linux libsecret, Windows Credential Manager) — sonst wird auf dem Rechner nichts gespeichert. LLM-Router-Key und mykeyvault-Zugang holen sich die Clients pro Lauf vom Server (`/api/client-config`); eine Rotation ist damit nur noch eine Änderung am Server. `AI_REM_CLIENT_LLM=admin|off` hält den LLM-Key von den Geräten anderer Nutzer fern. Der Vault akzeptiert seit mykeyvault v1.6.0 auch das eigene Gerätetoken — gesperrt wird der Zugang also an einer Stelle (`memory_token_revoke`), und `eval "$(ai-rem vault-env)"` gibt ihn an Skripte weiter.
 - **Fehlende node/npm/git** (nur nötig, wenn mykeyvault oder tools aus `mcp_register` gebaut werden) installiert es nach einer Rückfrage per brew, apt (NodeSource) oder winget; `--yes` überspringt die Rückfrage.
 - Am Ende steht eine ✓/✗-Übersicht mit genau einem Befehl je ✗, danach läuft `ai-rem doctor`.
 

@@ -95,6 +95,18 @@ def test_secrets_nur_im_env_des_exec(cli, monkeypatch, capsys):
     assert SECRET not in out.out + out.err and "p2" not in out.out + out.err
 
 
+def test_ohne_geteilten_token_nimmt_der_run_das_geraetetoken(cli, monkeypatch, capsys):
+    """Zugang je Person (ai-rem#239): ein Nicht-Admin hat keinen vault_token vom Server
+    und holt sich seine Secrets mit dem eigenen Geraetetoken — mykeyvault v1.6.0 prueft
+    es bei ai-rem, gesperrt wird es mit memory_token_revoke."""
+    seen = _fake_urlopen(monkeypatch, {"tools-registry%20api%20token": SECRET})
+    monkeypatch.setattr(cli.os, "execve", lambda *a: None)
+    monkeypatch.setattr(cli.subprocess, "call", lambda argv, env=None: 0)
+    a = _args(cli, ["tools-registry api token=TOOLS_REGISTRY_TOKEN"], ["--", "node", "index.mjs"])
+    cli.cmd_run(_client(cli, {**CFG, "vault_token": ""}), a)
+    assert seen[0][1] == "Bearer tok", "Gerätetoken muss als Vault-Bearer reichen"
+
+
 def test_main_ohne_vault_daten_und_404(cli, monkeypatch, capsys):
     monkeypatch.setattr(cli.os, "execve", lambda *a: pytest.fail("darf nicht starten"))
     monkeypatch.setattr(cli.MCPClient, "client_config", lambda self: {})
