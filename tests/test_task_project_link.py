@@ -255,15 +255,19 @@ def test_herkunft_erzwingt_kontext_und_projekt():
     origin = {"project": "TPL_herkunft", "context": "private", "repo": "markus7h/tpl_herkunft"}
     c = _Srv()
     tasks: set = set()
-    upsert_entity(c, {"type": "Task", "name": "TPL_Neuer Task", "description": "Doku ergänzen",
+    upsert_entity(c, {"type": "Solution", "name": "TPL_Neue Loesung", "description": "Doku so",
                       "context": "work"}, origin, tasks)
     rows = server._rows(server.db_exec("MATCH (e:Entity {id: $id}) RETURN e.context",
-                                       {"id": server._id("TPL_Neuer Task")}))
+                                       {"id": server._id("TPL_Neue Loesung")}))
     assert rows[0][0] == "private"
-    assert _projekt_von("TPL_Neuer Task") == {"TPL_herkunft"}
-    # TEIL_VON vom LLM wird verworfen, das Projekt steht durch die Herkunft fest.
+    # TEIL_VON vom LLM wird verworfen, wenn der Task aus dieser Session stammt:
+    # sein Projekt steht durch die Herkunft fest. Hier der geschlossene Task.
+    server.memory_add("TPL_Bekannter Task", "Task", description="alt")
+    upsert_entity(c, {"type": "Task", "name": "TPL_Bekannter Task",
+                      "description": "TPL_Bekannter Task wurde erledigt."}, origin, tasks)
+    assert "tpl_bekannter task" in tasks
     from lib.extractor import upsert_relation
-    out = upsert_relation(c, {"from_name": "TPL_Neuer Task", "relation": "TEIL_VON",
+    out = upsert_relation(c, {"from_name": "TPL_Bekannter Task", "relation": "TEIL_VON",
                               "to_name": "TPL_Pseudo #244"}, origin, tasks)
     assert out.startswith("[skip]")
     # Preference behaelt den LLM-Kontext.
@@ -338,9 +342,11 @@ def test_ingest_nutzt_herkunft(tmp_path, monkeypatch):
     monkeypatch.setattr(extractor, "LOCK_FILE", tmp_path / "lock")
     monkeypatch.setattr(extractor, "LAST_RUN", tmp_path / "last-run.json")
     monkeypatch.setattr(extractor, "call_llm", lambda *a, **k: {
-        "entities": [{"type": "Task", "name": "TPL_Ingest-Task", "description": "README schreiben",
-                      "context": "work"},
-                     {"type": "Project", "name": "TPL_Pseudo-Release", "description": "x"}],
+        "entities": [{"type": "Solution", "name": "TPL_Ingest-Loesung",
+                      "description": "README so geschrieben", "context": "work"},
+                     {"type": "Project", "name": "TPL_Pseudo-Release", "description": "x"},
+                     {"type": "Task", "name": "TPL_Ingest-Task",
+                      "description": "README schreiben", "context": "work"}],
         "relations": [{"from_name": "TPL_Ingest-Task", "relation": "TEIL_VON",
                        "to_name": "TPL_Pseudo-Release"}]})
 
@@ -350,7 +356,13 @@ def test_ingest_nutzt_herkunft(tmp_path, monkeypatch):
 
     res = extractor.ingest_transcript(_C(), Path(tr), log_dir=tmp_path)
     assert any(x.startswith("[origin]") for x in res["applied"])
-    assert _projekt_von("TPL_Ingest-Task") == {"tpl-ingestrepo"}
+    # Der Task aus der LLM-Ausgabe wird nicht angelegt (Tasks nur on-demand),
+    # die Herkunft selbst setzt das Projekt des Repos.
+    assert not server._rows(server.db_exec("MATCH (e:Entity {id: $id}) RETURN e.name",
+                                           {"id": server._id("TPL_Ingest-Task")}))
+    rows = server._rows(server.db_exec("MATCH (e:Entity {id: $id}) RETURN e.context",
+                                       {"id": server._id("TPL_Ingest-Loesung")}))
+    assert rows[0][0] == "private"
     rows = server._rows(server.db_exec("MATCH (e:Entity {id: $id}) RETURN e.context, e.extra",
                                        {"id": server._id("tpl-ingestrepo")}))
     assert rows[0][0] == "private" and "markus7h/tpl-ingestrepo" in rows[0][1]
@@ -362,11 +374,11 @@ def test_offene_herkunft_setzt_keinen_geratenen_kontext():
     # Rückfrage steht noch aus (ask): kein LLM-Kontext, lieber global als falsch.
     origin = {"project": "", "context": "", "ask": True}
     c = _FakeClient()
-    upsert_entity(c, {"type": "Task", "name": "TPL_Ask Task", "description": "Issue umsetzen",
+    upsert_entity(c, {"type": "Decision", "name": "TPL_Ask Decision", "description": "so entschieden",
                       "context": "work"}, origin, set())
     assert c.adds and "context" not in c.adds[-1]
     # Ohne Herkunft (alter Hook) bleibt der LLM-Kontext wie bisher.
     c = _FakeClient()
-    upsert_entity(c, {"type": "Task", "name": "TPL_Alt Task", "description": "Issue umsetzen",
+    upsert_entity(c, {"type": "Decision", "name": "TPL_Alt Decision", "description": "so entschieden",
                       "context": "work"})
     assert c.adds[-1].get("context") == "work"
