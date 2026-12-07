@@ -15,8 +15,6 @@ German).
 
 ## [Unreleased]
 
-## [1.22.0] – 2026-12-07
-
 ### Added
 
 - **Vault access per person:** `vault-api` (mykeyvault v1.6.0) verifies any bearer it does not
@@ -1540,7 +1538,6 @@ the new instance recomputes them.
   bind instead of `uvicorn(host=…)`, with `HOST` now defaulting to `::` (#75).
 
 [Unreleased]: https://github.com/markus7h/ai-rem/compare/v1.21.0...HEAD
-[1.22.0]: https://github.com/markus7h/ai-rem/compare/v1.21.0...v1.22.0
 [1.21.0]: https://github.com/markus7h/ai-rem/compare/v1.20.0...v1.21.0
 [1.20.0]: https://github.com/markus7h/ai-rem/compare/v1.19.0...v1.20.0
 [1.19.0]: https://github.com/markus7h/ai-rem/compare/v1.18.0...v1.19.0
