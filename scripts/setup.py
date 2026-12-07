@@ -975,8 +975,7 @@ def write_settings_template(setup_cfg, mcp_endpoint):
             'SessionStart': ['system-check.py (ai-rem, SMB, MCP, settings-sync, tools)'],
             'UserPromptSubmit': ['Tool-Discovery'],
             'PreToolUse': ['claude-md-guard.py (warnt bei CLAUDE.md-Edits → ai-rem)'],
-            'PostToolUse': ['save-plan.py (ExitPlanMode → offener Task in ai-rem)',
-                            'vault-secret-reminder.py (Bash: Auth-Fehler → Secret aus dem Vault)'],
+            'PostToolUse': ['vault-secret-reminder.py (Bash: Auth-Fehler → Secret aus dem Vault)'],
         },
         'additional_directories_templates': ['{HOME}/.claude', '{HOME}'],
         'path_mappings': setup_cfg.get('path_mappings', {}),
@@ -995,8 +994,7 @@ def install_hooks(vault_reminder=True):
     paths = {}
     hooks = [('system-check.py', 'SessionStart-Hook'),
              ('auto-memory.py', 'Auto-Memory-Hook'),
-             ('claude-md-guard.py', 'CLAUDE.md-Guard-Hook'),
-             ('save-plan.py', 'Plan-Saving-Hook')]
+             ('claude-md-guard.py', 'CLAUDE.md-Guard-Hook')]
     if vault_reminder:
         hooks.append(('vault-secret-reminder.py', 'Vault-Secret-Reminder-Hook'))
     for fname, label in hooks:
@@ -1185,13 +1183,23 @@ def update_settings(setup_cfg, mcp_endpoint, hook_paths, vault_reminder=True):
             g['hooks'].append({'type': 'command', 'command': hook_command(guard), 'timeout': 10})
             guard_added = True
 
-    save_plan = hook_paths.get('save-plan.py', '')
-    save_plan_added = False
-    if save_plan:
-        g = hook_group('PostToolUse', 'ExitPlanMode')
-        if not has_hook(g, save_plan):
-            g['hooks'].append({'type': 'command', 'command': hook_command(save_plan), 'timeout': 10})
-            save_plan_added = True
+    # Plan-Tasks gibt es nicht mehr (Tasks nur on-demand): einen Eintrag aus
+    # frueheren Setup-Laeufen austragen und die deployte Hook-Datei loeschen.
+    save_plan_removed = False
+    for g in hooks.get('PostToolUse', []):
+        kept = [h for h in g.get('hooks', []) if 'save-plan.py' not in h.get('command', '')]
+        if len(kept) != len(g.get('hooks', [])):
+            g['hooks'] = kept
+            save_plan_removed = True
+    if save_plan_removed:
+        groups = hooks.get('PostToolUse', [])
+        hooks['PostToolUse'] = [g for g in groups if g.get('hooks')]
+        if not hooks['PostToolUse']:
+            del hooks['PostToolUse']
+    stale_hook = os.path.join(CLAUDE_HOME, 'hooks', 'save-plan.py')
+    if os.path.isfile(stale_hook):
+        os.unlink(stale_hook)
+        save_plan_removed = True
 
     # Erinnert bei Auth-/401-Fehlern daran, das Secret aus dem Vault zu holen statt
     # den User um Token/Login zu bitten (Bash-Matcher, gleiche Gruppe wie andere
@@ -1264,7 +1272,7 @@ def update_settings(setup_cfg, mcp_endpoint, hook_paths, vault_reminder=True):
                  '  SessionStart-Hook' if hook_added else '',
                  '  Auto-Memory-Hooks: %s' % ', '.join(auto_mem_added) if auto_mem_added else '',
                  '  CLAUDE.md-Guard-Hook' if guard_added else '',
-                 '  Plan-Saving-Hook' if save_plan_added else '',
+                 '  Plan-Saving-Hook ausgetragen' if save_plan_removed else '',
                  '  Vault-Secret-Reminder-Hook' if vault_reminder_added else '',
                  '  Vault-Secret-Reminder-Hook ausgetragen (kein mykeyvault)' if vault_reminder_removed else '',
                  '  autoMemoryEnabled=false'):
@@ -1751,7 +1759,7 @@ def uninstall_generic():
 # ── Claude Code entfernen ────────────────────────────────────────────────────
 
 CLAUDE_HOOK_FILES = ('system-check.py', 'auto-memory.py', 'claude-md-guard.py',
-                     'save-plan.py', 'vault-secret-reminder.py')
+                     'vault-secret-reminder.py')
 CLAUDE_COMMAND_FILES = ('setup-ai-rem.md', 'memory-cleanup.md', 'migrate-claude-md.md',
                         'ai-rem-update.md')
 

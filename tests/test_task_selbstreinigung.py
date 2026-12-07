@@ -2,7 +2,8 @@
 
 1. Cleanup schlägt Tasks, deren Beschreibung mit einem Erledigt-Marker beginnt, zur
    Archivierung vor (Review-Queue) — archiviert wird nur, was am Status erledigt ist.
-2. Der Extraktor legt für reine Arbeitsschritte ("PR #262", "task_556") keinen Task an.
+2. Der Extraktor legt gar keine Tasks mehr an (Tasks nur on-demand), schließt aber
+   bestehende — und macht aus einer bestehenden Entity keinen Task.
 """
 import os
 import sys
@@ -18,7 +19,7 @@ os.environ["EMBED_ENABLED"] = "0"
 os.environ.setdefault("AI_REM_API_TOKEN", "test-token")
 
 import server  # noqa: E402
-from lib.extractor import is_step_task  # noqa: E402
+from lib.extractor import upsert_entity  # noqa: E402
 
 
 def _alt(name: str) -> None:
@@ -77,19 +78,32 @@ def test_nur_tasks_betroffen():
     assert "ErledigteEntscheidung" not in namen
 
 
-def test_extractor_filtert_arbeitsschritte():
-    for name in ("PR #262", "PR-287", "Review 329", "#607", "task_556", "T1: CLI-Strings",
-                 "Task 2 (#80)", "Phase 0 - Rollenwrapper", "Implementierer A0", "status"):
-        assert is_step_task(name, "Task"), name
+class _KeinTreffer:
+    """memory_search liefert nichts → der Extraktor würde anlegen, wenn er dürfte."""
+
+    def __init__(self):
+        self.adds = []
+
+    def call(self, tool, args):
+        if tool == "memory_search":
+            return ""
+        self.adds.append(args)
+        return f"Angelegt: [{args['type']}] {args['name']}"
 
 
-def test_extractor_laesst_echte_tasks_durch():
-    for name in ("projekt-x: Failed-Docs sichtbar machen + Retry",
-                 "Silbersee #463: Beziehungsschluessel auf int64",
-                 "Reisekostenabrechnung erstellen", "Statusbericht für Thomas"):
-        assert not is_step_task(name, "Task"), name
-    # Andere Typen bleiben unberührt, auch bei Schritt-Namen.
-    assert not is_step_task("PR #262", "Decision")
+def test_extractor_legt_keinen_task_an():
+    c = _KeinTreffer()
+    for name in ("PR #262", "Reisekostenabrechnung erstellen",
+                 "Silbersee #463: Beziehungsschluessel auf int64"):
+        out = upsert_entity(c, {"type": "Task", "name": name, "description": "offene Arbeit"})
+        assert out.startswith("[skip]") and "on-demand" in out, name
+    assert c.adds == []
+
+
+def test_extractor_andere_typen_bleiben_erlaubt():
+    c = _KeinTreffer()
+    upsert_entity(c, {"type": "Decision", "name": "PR #262", "description": "Squash-Merge"})
+    assert [a["type"] for a in c.adds] == ["Decision"], c.adds
 
 
 if __name__ == "__main__":
