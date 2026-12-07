@@ -127,7 +127,7 @@ Set in the Compose `.env`:
 | `AI_REM_CLIENT_LLM` | `all` | Who receives `llm_url`/`llm_api_key` via `/api/client-config`: `all`, `admin` or `off`. The server keeps using both for the cleanup. Unknown value = `off` |
 | `AI_REM_UPDATE_CHECK` | `1` | `0` = don't look up the newest release on Docker Hub for `/manifest` (session-start update hint) |
 | `AI_REM_ADMIN_USERS` | — | Further admin users (comma-separated), each with their own device token |
-| `AI_REM_DENY_CONTEXTS` | — | Contexts the instance refuses to store, e.g. `private` |
+| `AI_REM_DENY_CONTEXTS` | — | Contexts the instance refuses to store, e.g. `intern` |
 | `AI_REM_DENY_TYPES` | — | Entity types the instance refuses to store, e.g. `Person` |
 | `AI_REM_DENY_SECRETS` | `0` | `1` = reject entries with a recognisable secret (`Bearer …`, `token=…`) |
 | `AI_REM_CLIENT_LLM_API_KEY` | — | Separate key served to clients instead of `AI_REM_LLM_API_KEY` |

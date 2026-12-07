@@ -110,7 +110,7 @@ Decision, Problem, Topic, Person) bleibt geteilt. Jede Entity hat eine Spalte `o
 - **Weitere Admins:** `AI_REM_ADMIN_USERS=anna,ben` macht diese Nutzer mit ihrem eigenen
   Gerätetoken zu Admins (Export, Backups, Cleanup, Freigaben unter `/pair`). Ihre Tasks und
   Preferences bleiben ihre eigenen, im Log steht der richtige Name.
-- **Was die Instanz nicht speichert** (Teambetrieb): `AI_REM_DENY_CONTEXTS=private` lehnt
+- **Was die Instanz nicht speichert** (Teambetrieb): `AI_REM_DENY_CONTEXTS=intern` lehnt
   Einträge mit diesem Kontext ab, `AI_REM_DENY_TYPES=Person` ganze Typen,
   `AI_REM_DENY_SECRETS=1` Einträge mit erkennbarem Secret (`Bearer …`, `token=…` mit Ziffer
   im Wert). Das gilt für `memory_add`, Kontextwechsel und Import (Treffer werden

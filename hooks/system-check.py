@@ -174,7 +174,7 @@ ai_rem_ok = False  # True sobald die MCP-Session stand: Server erreichbar, Token
 
 def offene_tasks_section(ctx):
     """Aus dem memory_get_context-Markdown die '## Offene Tasks'-Sektion ziehen.
-    Header traegt Zaehler und ggf. Kontext-Label ('## Offene Tasks [private] (12)'),
+    Header traegt Zaehler und ggf. Kontext-Label ('## Offene Tasks [intern] (12)'),
     darum Prefix-Match und Original-Header uebernehmen. Erledigtes filtert der
     Server bereits (_DONE_STATUSES). Gibt Block oder '' zurueck."""
     header = ""
@@ -991,9 +991,9 @@ def session_origin_section(cwd):
         sugg = [str(x) for x in (o.get("suggestions") or [])]
         lines.append(
             "Herkunft dieses Verzeichnisses ist nicht vollstaendig bekannt. Frage den User "
-            "EINMAL zu Beginn per AskUserQuestion, zu welchem Projekt und Kontext (work/private) "
+            "EINMAL zu Beginn per AskUserQuestion, zu welchem Projekt und Kontext (work/intern) "
             f"es gehoert — Vorschlaege: {', '.join(sugg) or '(keine)'}. Danach ausfuehren: "
-            f"`ai-rem map-dir --dir \"{cwd}\" --project \"<Projekt>\" --context <work|private>` "
+            f"`ai-rem map-dir --dir \"{cwd}\" --project \"<Projekt>\" --context <work|intern>` "
             "(bei \"neu: X\" den Namen X verwenden). Nicht erneut fragen, wenn der User ablehnt.")
     if not lines:
         return ""

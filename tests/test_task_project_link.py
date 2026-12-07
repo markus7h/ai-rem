@@ -252,14 +252,14 @@ def test_nacktes_partizip_zaehlt():
 
 def test_herkunft_erzwingt_kontext_und_projekt():
     server.memory_add("TPL_herkunft", "Project", description="Repo-Projekt")
-    origin = {"project": "TPL_herkunft", "context": "private", "repo": "markus7h/tpl_herkunft"}
+    origin = {"project": "TPL_herkunft", "context": "intern", "repo": "markus7h/tpl_herkunft"}
     c = _Srv()
     tasks: set = set()
     upsert_entity(c, {"type": "Solution", "name": "TPL_Neue Loesung", "description": "Doku so",
                       "context": "work"}, origin, tasks)
     rows = server._rows(server.db_exec("MATCH (e:Entity {id: $id}) RETURN e.context",
                                        {"id": server._id("TPL_Neue Loesung")}))
-    assert rows[0][0] == "private"
+    assert rows[0][0] == "intern"
     # TEIL_VON vom LLM wird verworfen, wenn der Task aus dieser Session stammt:
     # sein Projekt steht durch die Herkunft fest. Hier der geschlossene Task.
     server.memory_add("TPL_Bekannter Task", "Task", description="alt")
@@ -282,7 +282,7 @@ def test_herkunft_haengt_fremden_task_nicht_um():
     server.memory_add("TPL_Alter Task", "Task", description="läuft")
     server.memory_relate("TPL_Alter Task", "TEIL_VON", "TPL_Fremdprojekt")
     upsert_entity(_Srv(), {"type": "Task", "name": "TPL_Alter Task", "description": "läuft weiter"},
-                  {"project": "TPL_Herkunft2", "context": "private"}, set())
+                  {"project": "TPL_Herkunft2", "context": "intern"}, set())
     assert _projekt_von("TPL_Alter Task") == {"TPL_Fremdprojekt"}
 
 
@@ -311,8 +311,8 @@ def test_prompt_zeigt_status_und_session():
     tasks = _fetch_recent_tasks(_Client())
     assert tasks == ["Mail an Bob [erledigt]", "Offen [offen]"]
     prompt = _build_system_prompt(["Mail an Bob", "Zebra"], [], tasks,
-                                  {"project": "ai-rem", "context": "private"})
-    assert "Session: Projekt ai-rem, Kontext private" in prompt
+                                  {"project": "ai-rem", "context": "intern"})
+    assert "Session: Projekt ai-rem, Kontext intern" in prompt
     assert "- Mail an Bob [erledigt]" in prompt
     assert prompt.count("Mail an Bob") == 1
 
@@ -358,10 +358,10 @@ def test_ingest_nutzt_herkunft(tmp_path, monkeypatch):
                                            {"id": server._id("TPL_Ingest-Task")}))
     rows = server._rows(server.db_exec("MATCH (e:Entity {id: $id}) RETURN e.context",
                                        {"id": server._id("TPL_Ingest-Loesung")}))
-    assert rows[0][0] == "private"
+    assert rows[0][0] == "intern"
     rows = server._rows(server.db_exec("MATCH (e:Entity {id: $id}) RETURN e.context, e.extra",
                                        {"id": server._id("tpl-ingestrepo")}))
-    assert rows[0][0] == "private" and "markus7h/tpl-ingestrepo" in rows[0][1]
+    assert rows[0][0] == "intern" and "markus7h/tpl-ingestrepo" in rows[0][1]
     assert not server._rows(server.db_exec("MATCH (e:Entity {id: $id}) RETURN e.name",
                                            {"id": server._id("TPL_Pseudo-Release")}))
 

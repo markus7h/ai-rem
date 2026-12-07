@@ -219,12 +219,17 @@ def _env_set(name: str, lower: bool = True) -> set:
             for v in os.getenv(name, "").split(",") if v.strip()}
 
 
+def _norm_ctx(ctx):
+    """'private' heißt jetzt 'intern'; alte Clients/Configs schicken es weiter."""
+    return "intern" if isinstance(ctx, str) and ctx.strip().lower() == "private" else ctx
+
+
 # Teambetrieb: weitere Admins (#214) und was die Instanz gar nicht speichert
 # (#215 Kontexte, #216 Typen, #217 erkennbare Secrets).
 AI_REM_ADMIN_USERS = {AI_REM_ADMIN_USER} | _env_set("AI_REM_ADMIN_USERS")
 if bad := [u for u in AI_REM_ADMIN_USERS if not _USER_RE.match(u)]:
     raise RuntimeError(f"AI_REM_ADMIN_USERS ungültig: {bad!r} (erlaubt: a-z 0-9 _ -)")
-AI_REM_DENY_CONTEXTS = _env_set("AI_REM_DENY_CONTEXTS")
+AI_REM_DENY_CONTEXTS = {_norm_ctx(c) for c in _env_set("AI_REM_DENY_CONTEXTS")}
 AI_REM_DENY_TYPES = _env_set("AI_REM_DENY_TYPES", lower=False)
 AI_REM_DENY_SECRETS = os.getenv("AI_REM_DENY_SECRETS", "0").strip().lower() in ("1", "true", "yes")
 
@@ -233,7 +238,7 @@ def _write_denied(type_: str, ctx: str, *texts: str) -> str:
     """Grund, warum die Instanz diesen Eintrag nicht speichert, sonst ""."""
     if type_ in AI_REM_DENY_TYPES:
         return f"Typ '{type_}' ist auf dieser Instanz abgeschaltet (AI_REM_DENY_TYPES)"
-    if (ctx or "").lower() in AI_REM_DENY_CONTEXTS:
+    if _norm_ctx((ctx or "").lower()) in AI_REM_DENY_CONTEXTS:
         return f"context='{ctx}' ist auf dieser Instanz nicht erlaubt (AI_REM_DENY_CONTEXTS)"
     if AI_REM_DENY_SECRETS:
         # Wert mit Ziffer: sonst träfe "Token verification" o. ä. Prosa.
@@ -957,6 +962,7 @@ def init_schema() -> None:
     _migrate_archived_column()
     _migrate_embedding_column()
     _migrate_owner_column()
+    _migrate_private_context()
     log.info("Schema ready — DB at %s", DB_PATH)
 
 
@@ -1054,6 +1060,32 @@ def _migrate_context_column() -> None:
         )
         backfilled += 1
     log.info("Schema migration: context column added, %d entities backfilled", backfilled)
+
+
+def _migrate_private_context() -> None:
+    """Kontext 'private' → 'intern' (Spalte und extra.context). Idempotent; läuft
+    beim Start und nach jedem Import, weil alte Backups noch 'private' tragen."""
+    global _embed_dirty
+    rows = _rows(db_exec(
+        "MATCH (e:Entity) WHERE e.context = 'private' OR e.extra CONTAINS '\"private\"' "
+        "RETURN e.id, e.context, e.extra"))
+    n = 0
+    for eid, ctx, extra_raw in rows:
+        try:
+            extra = json.loads(extra_raw or "{}")
+        except json.JSONDecodeError:
+            extra = {}
+        if ctx != "private" and extra.get("context") != "private":
+            continue
+        if extra.get("context") == "private":
+            extra["context"] = "intern"
+        db_exec("MATCH (e:Entity {id: $id}) SET e.context = $ctx, e.extra = $extra",
+                {"id": eid, "ctx": _norm_ctx(ctx or ""),
+                 "extra": json.dumps(extra, ensure_ascii=False)})
+        n += 1
+    if n:
+        _embed_dirty = True  # context steckt in der Embed-Meta
+        log.info("Kontext-Migration: %d Einträge private → intern", n)
 
 
 def _migrate_pinned_column() -> None:
@@ -1577,7 +1609,7 @@ mcp = FastMCP(
         "Datei-Pfade/Funktionsnamen aus Memory verifizieren (existiert noch?). "
         "Memory ist Behauptung über damals, nicht über jetzt. Bei Konflikt: Code vertrauen, Memory updaten.\n\n"
         "## Konventionen\n"
-        "context='private' für private Inhalte; globale Entities ohne context-Tag. "
+        "context='intern' für interne Inhalte; globale Entities ohne context-Tag. "
         "Verwandte Entities verlinken via memory_relate.\n\n"
         "## Admin-Ops (nicht im Tool-Surface)\n"
         "list/search_full/merge/archive/delete/preference_update/project_context/status u.a. "
@@ -2389,16 +2421,16 @@ async def token_verify_route(request: Request) -> JSONResponse:
 # setup-config, damit eine neue Workstation nichts lokal pflegen muss.
 _DEFAULT_GIT_ACCOUNTS = [
     {"owner": "markusth-bi", "emails": [], "context": "work"},
-    {"owner": "markus7h", "emails": [], "context": "private"},
-    {"owner": "kaiguard", "emails": [], "context": "private"},
+    {"owner": "markus7h", "emails": [], "context": "intern"},
+    {"owner": "kaiguard", "emails": [], "context": "intern"},
 ]
 
 
 def _context_rules() -> list:
     rules = _load_setup_cfg().get("git_accounts")
     if not isinstance(rules, list) or not rules:
-        return [dict(r) for r in _DEFAULT_GIT_ACCOUNTS]
-    return [r for r in rules if isinstance(r, dict)]
+        rules = _DEFAULT_GIT_ACCOUNTS
+    return [{**r, "context": _norm_ctx(r.get("context", ""))} for r in rules if isinstance(r, dict)]
 
 
 @mcp.custom_route("/api/pair/info", methods=["GET"])
@@ -2860,6 +2892,7 @@ def _apply_import(body: dict, mode: str) -> dict:
 
     if entities_created or entities_updated:
         _embed_backfill()  # importierte Einträge semantisch durchsuchbar machen
+    _migrate_private_context()
 
     return {
         "status": "ok", "mode": mode,
@@ -2924,6 +2957,7 @@ def _preference_create(name: str, wish: str = "", context: str = "") -> str:
 
     Bewusst kein MCP-Tool und kein memory_add-Weg: ein neuer Bereich ist eine
     Entscheidung des Nutzers, die ein Agent nicht selbst treffen soll."""
+    context = _norm_ctx(context)
     eid = _id(name)
     ts = _now()
     row = _rows(db_exec(
@@ -2986,7 +3020,7 @@ def memory_add(
     type-Werte (fest, andere werden abgelehnt):
         Person | Project | Task | Tool | Problem | Solution | Decision | Preference | Topic
     extra: beliebige JSON-Properties (z.B. {"status": "offen", "priority": "hoch"})
-    context: "work" | "private" | "" (global — erscheint in allen Context-Abfragen)
+    context: "work" | "intern" | "" (global — erscheint in allen Context-Abfragen)
     pinned: True → Preference erscheint immer ganz oben in get_context, unabhängig von updated_at
     supersedes: Name eines abgelösten Eintrags → wird archiviert + via VERALTET_DURCH auf
         diesen neuen Eintrag verlinkt (für neu benannte Nachfolger).
@@ -3015,6 +3049,7 @@ def memory_add(
     if type not in ENTITY_TYPES:
         return (f"⚠ Typ '{type}' gibt es nicht. Erlaubt: {' | '.join(ENTITY_TYPES)}. "
                 f"GitHub-Issues/PRs und Repos nicht als eigene Knoten anlegen.")
+    context = _norm_ctx(context)
     eid = _id(name)
     ts = _now()
 
@@ -3253,10 +3288,11 @@ def memory_preference_update(
     """Felder einer Preference gezielt ändern ohne andere Felder zu überschreiben.
 
     Nur übergebene Parameter (nicht None) werden aktualisiert.
-    context: "work" | "private" | "" (global)
+    context: "work" | "intern" | "" (global)
     pinned: True → immer oben in get_context
     sort_order: manuelle Reihenfolge (1 = ganz oben); None/leer = nach updated_at
     """
+    context = _norm_ctx(context)
     if denied := _owner_guard(name):
         return denied
     eid = _id(name)
@@ -3327,6 +3363,7 @@ def memory_set_project_context(
     Abruf via memory_project_context wird sie wieder ausgegeben, damit der Client
     sie ins dev_dir schreiben kann. {} leert das Feld.
     """
+    context = _norm_ctx(context)
     eid = _id(name)
     prev = _rows(db_exec(
         "MATCH (e:Entity {id: $id}) RETURN e.name, e.type, e.extra",
@@ -3533,9 +3570,10 @@ def _combined_hits(query: str, context: str = "", include_archived: bool = False
 def memory_search(query: str, limit: int = 15, context: str = "", include_archived: bool = False) -> str:
     """Entities nach Name oder Beschreibung durchsuchen.
 
-    context: "work" | "private" | "" (kein Filter, default)
+    context: "work" | "intern" | "" (kein Filter, default)
     include_archived: True → auch archivierte (alte/überholte) Einträge zeigen (default: aus)
     """
+    context = _norm_ctx(context)
     hits = _combined_hits(query, context, include_archived, limit)
     if not hits:
         return "Keine Ergebnisse."
@@ -3555,9 +3593,10 @@ def memory_search_full(query: str, limit: int = 15, context: str = "", include_a
     Nutzen, wenn der gekürzte Treffer (memory_search via _smart_truncate auf 400
     Zeichen) nicht ausreicht und der komplette Body gebraucht wird.
 
-    context: "work" | "private" | "" (kein Filter, default)
+    context: "work" | "intern" | "" (kein Filter, default)
     include_archived: True → auch archivierte (alte/überholte) Einträge zeigen (default: aus)
     """
+    context = _norm_ctx(context)
     hits = _combined_hits(query, context, include_archived, limit)
     if not hits:
         return "Keine Ergebnisse."
@@ -4196,7 +4235,7 @@ async def discover_route(request: Request) -> JSONResponse:
     if len(prompt) < 5:
         return JSONResponse({"keywords": [], "tools": [], "playbooks": [],
                              "knowledge": [], "routines": [], "cached": False})
-    context = body.get("context", "private")
+    context = _norm_ctx(body.get("context", "intern"))
     max_hits = int(body.get("max_hits", 5))
     payload = await asyncio.to_thread(_discover, prompt, context, max_hits)
     return JSONResponse(payload)
@@ -4210,6 +4249,7 @@ def _open_task_rows(context: str, include_archived: bool) -> list[tuple]:
     pro Project einmal. 'Offen' = kanonischer Status ist nicht 'erledigt'.
     ponytail: ungerichteter Rel-Match (Task↔Project), ein Task hat real ein Projekt.
     """
+    context = _norm_ctx(context)
     ctx_param: dict = {"ctx": context} if context else {}
     rows = _rows(
         db_exec(
@@ -4313,10 +4353,11 @@ def memory_get_context(topic: str = "", context: str = "", include_archived: boo
     Ohne topic: offene Tasks nach Projekt gruppiert (nur Zähler) + aktive Projekte + letzte Einträge.
     Mit topic: direkt relevanter Subgraph zu diesem Thema; ist topic ein Projektname,
                werden dessen offene Tasks ausgeklappt (Drill-down).
-    context: "work" | "private" | "" (alles, default)
+    context: "work" | "intern" | "" (alles, default)
              Ungetaggte (globale) Entities erscheinen immer.
     include_archived: True → auch archivierte (alte/überholte) Einträge (default: aus)
     """
+    context = _norm_ctx(context)
     ctx_label = f" [{context}]" if context else ""
     sections: list[str] = []
     ctx_param: dict = {"ctx": context} if context else {}
@@ -4461,9 +4502,10 @@ def memory_list(type: str = "", context: str = "", include_archived: bool = Fals
     """Alle Entities auflisten, optional nach Typ und/oder Context gefiltert.
 
     Bekannte Typen: Person, Project, Task, Tool, Problem, Solution, Decision, Preference, Topic
-    context: "work" | "private" | "" (alles, default)
+    context: "work" | "intern" | "" (alles, default)
     include_archived: True → auch archivierte (alte/überholte) Einträge (default: aus)
     """
+    context = _norm_ctx(context)
     params: dict = {}
     if context:
         params["ctx"] = context

@@ -114,7 +114,7 @@ LLM_TIMEOUT_S = 900
 
 SYSTEM_PROMPT_BASE = """OUTPUT: JSON nur. Kein Text.
 
-{"entities":[{"type":"Decision|Problem|Solution|Tool|Project|Topic|Task|Person","name":"<60 Zeichen","description":"1-3 Sätze","context":"private|work|","personal":false}],"relations":[{"from_name":"...","relation":"NUTZT|LÄUFT_AUF|GELÖST_DURCH|HÄNGT_AB_VON|INTEGRIERT_MIT|BEVORZUGT|ARBEITET_AN|GETROFFEN_VON|TEIL_VON","to_name":"..."}]}
+{"entities":[{"type":"Decision|Problem|Solution|Tool|Project|Topic|Task|Person","name":"<60 Zeichen","description":"1-3 Sätze","context":"intern|work|","personal":false}],"relations":[{"from_name":"...","relation":"NUTZT|LÄUFT_AUF|GELÖST_DURCH|HÄNGT_AB_VON|INTEGRIERT_MIT|BEVORZUGT|ARBEITET_AN|GETROFFEN_VON|TEIL_VON","to_name":"..."}]}
 
 Leer: {"entities":[],"relations":[]}
 
@@ -123,7 +123,7 @@ Tool NUR fuer wiederaufrufbare Werkzeuge (CLI, Skill, MCP-Tool, App) — nie Dat
 
 Preference: NIE ausgeben. Verhaltensregeln und Feedback entscheidet der Nutzer, kein Transcript-Lauf — der Agent haengt sie auf Zuruf als Wunsch an einen bestehenden Bereich (memory_add mit extra.add_wish). Fakten, Konfig, Env-Vars, DNS, Entscheidungen, Lösungen, PR-/Issue-Referenzen sind sowieso Decision/Solution/Topic.
 
-context="private" für: persönliche/Heim-Infrastruktur — eigene Hosts, selbst-gehostete Dienste/Container, Home-Lab, Heimautomation, private Tools/Repos, ~/.claude
+context="intern" für: persönliche/Heim-Infrastruktur — eigene Hosts, selbst-gehostete Dienste/Container, Home-Lab, Heimautomation, private Tools/Repos, ~/.claude
 context="work" nur: berufliche Beratung/Kunden
 
 personal=true (nur der Nutzer selbst sieht den Eintrag, Kollegen nicht — unabhängig von context): Stundenabrechnung/Zeiterfassung, Gehalt/Vertrag, Urlaub/Krankheit, Bewertungen über Kollegen, Bewerbungen. Sonst weglassen.

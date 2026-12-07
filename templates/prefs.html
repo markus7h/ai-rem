@@ -72,7 +72,7 @@ tr.sugg td{background:rgba(56,142,60,.06)}
 <div class="newrow">
   <input type="text" id="n_name" placeholder="Neuer Bereich, z. B. Regeln: CI &amp; Deployment">
   <input type="text" id="n_wish" placeholder="erster Wunsch (optional)">
-  <select id="n_ctx"><option value="">global</option><option value="private">private</option><option value="work">work</option></select>
+  <select id="n_ctx"><option value="">global</option><option value="intern">intern</option><option value="work">work</option></select>
   <button class="go" onclick="createArea()">Bereich anlegen</button>
 </div>
 <p class="sub" style="margin:-8px 0 18px">Ein Wunsch an einem <b>bestehenden</b> Bereich braucht keinen neuen Bereich: dem Agenten sagen, er hängt ihn an (<code>extra.add_wish</code>).</p>
@@ -122,7 +122,7 @@ async function load(){
       <td>
         <select onchange="setCtx(${i},this.value)">
           <option value="" ${!p.context?'selected':''}>global</option>
-          <option value="private" ${p.context==='private'?'selected':''}>private</option>
+          <option value="intern" ${p.context==='intern'?'selected':''}>intern</option>
           <option value="work" ${p.context==='work'?'selected':''}>work</option>
         </select>
       </td>

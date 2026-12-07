@@ -100,6 +100,13 @@ German).
 Refs: ai-rem#239 (#271), mykeyvault#23 (#25), mykeyvault#19.
 
 ## [1.21.0] – 2026-12-07
+- **Context `private` is now `intern`:** new value everywhere (CLI, `/prefs` and `/graph`
+  dropdowns, extraction prompt, SessionStart hint, default `git_accounts` rules). The
+  server still accepts `private` as an alias on every write and filter path, in
+  `git_accounts`/`context_rules` and in `AI_REM_DENY_CONTEXTS`, so older clients keep
+  working. A startup migration rewrites stored `private` (column and `extra.context`)
+  to `intern`; it also runs after every import/restore, since old backups still carry
+  `private`.
 
 ### Changed
 

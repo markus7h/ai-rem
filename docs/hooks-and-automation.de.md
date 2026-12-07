@@ -39,7 +39,7 @@ ai-rem show "<name>"   # vollständige, ungekürzte description + extra + relati
 ai-rem list --type Decision
 ai-rem ingest --transcript <session.jsonl> [--cwd <dir>] [--dry-run] [--model qwen]
 ai-rem origin --cwd <dir> [--json]
-ai-rem map-dir --dir <dir> --project <Project> [--context work|private]
+ai-rem map-dir --dir <dir> --project <Project> [--context work|intern]
 ```
 
 **Anti-Rekursion:** Transcripts unter 500 Zeichen werden übersprungen, `/tmp/ai-rem-ingest.lock` verhindert verschachtelte Läufe.
@@ -73,7 +73,7 @@ ai-rem map-dir --dir <dir> --project <Project> [--context work|private]
 Projekt und Kontext einer Session werden **aus Arbeitsverzeichnis und git abgeleitet**, nicht vom LLM geraten (`lib/origin.py`, gemeinsam genutzt von CLI, Extraktor und SessionStart-Hook).
 
 **Kontext**, der erste Treffer gewinnt:
-1. Remote-Owner des Repos gegen die `git_accounts`-Regeln (`[{owner, emails[], context}]` in der [setup-config](configuration.de.md), ausgeliefert als `context_rules` über `/api/client-config`; Defaults `markusth-bi` → work, `markus7h` und `kaiguard` → private).
+1. Remote-Owner des Repos gegen die `git_accounts`-Regeln (`[{owner, emails[], context}]` in der [setup-config](configuration.de.md), ausgeliefert als `context_rules` über `/api/client-config`; Defaults `markusth-bi` → work, `markus7h` und `kaiguard` → intern).
 2. Die im Repo wirksame `git user.email` gegen `emails` einer Regel (Org-Repos).
 3. Eine mit `ai-rem map-dir` gespeicherte Verzeichnis-Zuordnung (`Project` `extra.dirs`).
 4. Sonst: nachfragen.

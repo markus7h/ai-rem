@@ -29,7 +29,7 @@ Technically:
 
 ## How it works
 
-At the start of each session, the agent loads the relevant context from the graph via `memory_get_context()` and saves new insights proactively with `memory_add` / `memory_relate`. The graph holds typed **entities** — `Person · Project · Task · Tool · Problem · Solution · Decision · Preference · Topic` — and **relations** between them. The type list is fixed: `memory_add` rejects any other type. `Task` and `Preference` have their own views (context, `/prefs`) and never show up in the graph. Each entity can carry a `context` tag (`work` / `private` / global) so work and private knowledge stay separated per repo.
+At the start of each session, the agent loads the relevant context from the graph via `memory_get_context()` and saves new insights proactively with `memory_add` / `memory_relate`. The graph holds typed **entities** — `Person · Project · Task · Tool · Problem · Solution · Decision · Preference · Topic` — and **relations** between them. The type list is fixed: `memory_add` rejects any other type. `Task` and `Preference` have their own views (context, `/prefs`) and never show up in the graph. Each entity can carry a `context` tag (`work` / `intern` / global) so work and internal knowledge stay separated per repo (`private`, the former name of `intern`, is still accepted).
 
 **Project context.** A project's working context — local dev dir, deployment dir/host, relevant skills and project-specific rules — lives in a `Project` entity's `extra`. Write it with `memory_set_project_context(...)` (field-wise merge, so you can add `skills` later without wiping `dev_dir`/`rules`) and load it whole in one call with `memory_project_context(name)` — the untruncated record plus every related entity. Use it to start a session "in the context of project X".
 
@@ -61,7 +61,7 @@ ai-rem **lazy-loads** only the relevant subgraph on demand instead of carrying e
 | `/ui` | Dashboard: entity/relation counts, kg.db size at startup, backup management: manual, schedule, download, restore (export v2 round-trips `pinned`/`sort_order`/`archived`); also OKF bundle import |
 | `/browse` | Interactive content browser: search and filter by type, toggle archived, expand an entry for description, extra and relations; imported entries are badged; the list loads 20 entries at a time |
 | `/tasks` | Task list: status and project per row, "open only" filter (default on), toggle archived, search across name, description and project; archive a task in place — it leaves the session context but stays in the DB. Paginated in steps of 20. |
-| `/graph` | Node-link visualization (vis-network): nodes colored by type, edges labeled by relation; filter by context (work / private / global) and toggle entity types via the legend; physics and archived toggles; "focus on selection" pins the clicked node plus its neighbors up to an adjustable distance (1, 2 … n; single-click shows info, double-click re-anchors); keyword field selects a context: matches in name/description plus their neighbors up to the same distance; shows 500 nodes by default (matches first), raise in steps of 500 via "max. nodes"; nodes without connections are hidden by default, keyword matches included ("show unconnected" toggles them back) |
+| `/graph` | Node-link visualization (vis-network): nodes colored by type, edges labeled by relation; filter by context (work / intern / global) and toggle entity types via the legend; physics and archived toggles; "focus on selection" pins the clicked node plus its neighbors up to an adjustable distance (1, 2 … n; single-click shows info, double-click re-anchors); keyword field selects a context: matches in name/description plus their neighbors up to the same distance; shows 500 nodes by default (matches first), raise in steps of 500 via "max. nodes"; nodes without connections are hidden by default, keyword matches included ("show unconnected" toggles them back) |
 | `/prefs` | Preferences manager: pin, context, sort order, delete. One preference is one **area** that collects its numbered wishes; new areas are created here only (an agent's suggestion needs your approval), archived ones are dimmed, badged and listed below a separator. |
 | `/cleanup` | Nightly cleanup: config, manual run, pending reviews, run log; plus archive purge (permanently delete archived entries, optionally keeping the last *X* days) |
 | `/logs` | Server log without shell access: level filter, substring search, optional 5s auto-refresh, download as text. Fed by an in-memory ring buffer (last `AI_REM_LOG_RING`, default 500 lines) — so it only covers the time since the last container restart. Bearer tokens are redacted. |
@@ -342,7 +342,7 @@ ai-rem token [--store|--forget]      # print the token / store it from stdin in 
 ai-rem token list                    # users + device tokens (admin only)
 ai-rem token revoke <id>|--user <n>  # revoke a device token (admin only)
 ai-rem origin [--cwd <dir>]          # project/context a session in <dir> gets (git remote, git email, mapping)
-ai-rem map-dir --dir <d> --project <P> [--context work|private]   # map a non-repo dir to a project
+ai-rem map-dir --dir <d> --project <P> [--context work|intern]   # map a non-repo dir to a project
 ai-rem unrelate <from> <REL> <to>                               # delete a single relation
 ```
 
