@@ -2,10 +2,9 @@
 
 [← Zurück zur README](../README.de.md)
 
-ai-rem bringt vier Claude-Code-Hooks mit, die den Graph ohne Handarbeit befüllen und sauber
+ai-rem bringt drei Claude-Code-Hooks mit, die den Graph ohne Handarbeit befüllen und sauber
 halten: **Auto-Memory** (Session → Graph), **Nightly-Cleanup** (Dedup/Archivieren),
-**Plan-Speicherung** (Pläne → offene Tasks) und **Vault-Secret-Erinnerung** (Auth-Fehler →
-Vault). Alle vier werden vom Client-Setup-Skript deployt.
+**Vault-Secret-Erinnerung** (Auth-Fehler → Vault). Alle drei werden vom Client-Setup-Skript deployt.
 
 > **Wo die Hook-Quellen liegen:** `hooks/*.py` in diesem Repo — normale, lintbare Python-Dateien.
 > `server.py` liest sie beim Import und liefert sie unverändert unter `/hooks/<name>.py` aus;
@@ -83,7 +82,7 @@ Projekt und Kontext einer Session werden **aus Arbeitsverzeichnis und git abgele
 
 **SessionStart:** `system-check.py` ermittelt die Herkunft in-process über `lib/origin.py` (Fallback: `ai-rem origin --cwd <cwd> --json`) und ergänzt `additionalContext` um einen Abschnitt `## Session-Herkunft` (welcher `context` bei `memory_add` zu setzen ist, zu welchem Projekt Tasks gehören). Ist die Herkunft unbekannt, fragt Claude **einmal** per `AskUserQuestion` mit Vorschlägen und legt die Antwort mit `ai-rem map-dir` ab. Das Home-Verzeichnis selbst und Temp-/Scratchpad-Verzeichnisse fragen nie.
 
-**Extraktion:** Der Auto-Memory-Hook übergibt `--cwd`, das opencode-Plugin schreibt `cwd` in seinen Export, und `catchup` liest `cwd` aus dem Transcript. Der Extraktor taggt Entities dann mit dem abgeleiteten Kontext und hängt neue `Task`s per `TEIL_VON` an das Herkunftsprojekt. `Project`s aus der LLM-Ausgabe legt er nicht mehr an und überschreibt keine Projekt-Beschreibungen; nur das Herkunftsprojekt eines erkannten Repos wird bei Bedarf angelegt (mit `extra.repos`) bzw. um das Repo ergänzt.
+**Extraktion:** Der Auto-Memory-Hook übergibt `--cwd`, das opencode-Plugin schreibt `cwd` in seinen Export, und `catchup` liest `cwd` aus dem Transcript. Der Extraktor taggt Entities dann mit dem abgeleiteten Kontext, legt aber keine neuen `Task`s an (Tasks nur on-demand) und verknüpft deshalb auch nichts `TEIL_VON`. `Project`s aus der LLM-Ausgabe legt er nicht mehr an und überschreibt keine Projekt-Beschreibungen; nur das Herkunftsprojekt eines erkannten Repos wird bei Bedarf angelegt (mit `extra.repos`) bzw. um das Repo ergänzt.
 
 ---
 
@@ -112,23 +111,11 @@ Das Prüf-Alter ist bewusst **nicht** `updated_at`: jedes `memory_add` setzt das
 
 ---
 
-## Plan-Speicherung (ExitPlanMode → ai-rem)
+## Pläne bleiben Dateien (kein Auto-Task)
 
-Ein `PostToolUse`-Hook auf `ExitPlanMode` (`hooks/save-plan.py`) speichert jeden finalisierten Plan als **offenen `Task`** in ai-rem — so werden Pläne eine zentrale, maschinenübergreifende Liste statt nur Slug-Dateien unter `~/.claude/plans/`. Der SessionStart-Hook `system-check.py` zeigt diese offenen `Task`s (inkl. Pläne) automatisch an — eine neue Session startet direkt mit der Liste; alternativ *„gibt es offene Pläne?"* fragen und auswählen.
+Ein finalisierter Plan bleibt eine Datei unter `~/.claude/plans/` — daraus entsteht **kein** Eintrag in ai-rem. Tasks entstehen ausschließlich on-demand: du sagst es im Sessionverlauf, der Agent legt sie mit `memory_add` an, oder du nutzt `ai-rem add` bzw. die `/tasks`-UI.
 
-**Felder** kommen aus einem kleinen Frontmatter-Block, den Claude oben in jede Plan-Datei schreibt (kein Raten aus dem Fließtext):
-
-```
----
-name: "Plan: <Titel>"
-description: "<ein kurzer Satz>"
-status: offen
----
-```
-
-Der Hook liest das Frontmatter der zuletzt geänderten Plan-Datei und upsertet via `memory_add` (`type: Task`, `extra.kind=plan`, `extra.plan_file`, `extra.status`). Upsert über `name` → keine Dubletten; `status` und `created` werden nur beim Anlegen gesetzt, eine Plan-Revision öffnet einen erledigten Plan-Task also nicht wieder (ein explizites `status` im Frontmatter gilt weiterhin). Erledigt wird ein Plan über den Status - `memory_add(name, "Task", extra={"status": "erledigt"})`, in der CLI `ai-rem close <name>`, in der `/tasks`-UI der Erledigt-Knopf; archiviert wird er danach vom Nightly-Lauf. Der Status liegt zentral in ai-rem (cross-machine). Fail-silent: blockiert nie `ExitPlanMode`.
-
-**Installation:** wird vom Client-Setup automatisch deployt — `install_hooks()` holt `save-plan.py` nach `~/.claude/hooks/` (chmod +x) und registriert den `PostToolUse: ExitPlanMode`-Hook in `~/.claude/settings.json`. Kein manueller Schritt (der Datei-Header dokumentiert die Standalone-Installation als Referenz).
+Der frühere `PostToolUse`-Hook auf `ExitPlanMode` (`hooks/save-plan.py`) ist entfernt. Das Client-Setup trägt einen Eintrag früherer Läufe aus `~/.claude/settings.json` aus und löscht die deployte Datei unter `~/.claude/hooks/`. Der SessionStart-Hook `system-check.py` zeigt offene Tasks weiterhin an — nur legt sie niemand mehr von selbst an.
 
 ---
 

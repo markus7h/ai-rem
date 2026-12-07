@@ -133,9 +133,7 @@ NICHT speichern: Code-Pfade, git-log, Funktionsnamen, Rezepte, Smalltalk, trivia
 
 NIEMALS in name oder description: Passwoerter, Tokens, API-Keys, private Schluessel, IBANs, Zugangsdaten in URLs — auch nicht auszugsweise. Das Transcript kommt aus dem Chat und kann sie enthalten. Nur als Vermerk speichern (\"Token in mykeyvault hinterlegt\"), nie den Wert.
 
-Task NUR fuer Arbeit, die nach der Session offen bleibt. KEIN Task fuer Schritte, die in der Session erledigt wurden ("PR #262", "task_556", "T1: …", "Phase 0", "Deploy beobachten"). Erledigtes gehoert als Decision/Solution gespeichert, nicht als Task. Task-Beschreibung, die einen Abschluss meldet, mit "ERLEDIGT" beginnen.
-Ist ein Task aus "Bekannte Tasks" unten laut Transcript erledigt (gesendet, eingetragen, gemergt …): unter EXAKT diesem Namen als type "Task" ausgeben, Beschreibung beginnt mit "ERLEDIGT". Nie denselben Task unter neuem Namen wieder anlegen. Tasks mit [erledigt] nicht erneut als offen ausgeben.
-Jeder Task gehoert zu einem Projekt: Relation Task TEIL_VON <Projektname>, wenn eines der aktiven Projekte unten passt.
+Task: NIE einen neuen Task anlegen — Tasks entstehen nur, wenn der Nutzer sie ausdrücklich verlangt. Einzige Ausnahme Abschlussmeldung: Ist ein Task aus "Bekannte Tasks" unten laut Transcript erledigt (gesendet, eingetragen, gemergt …), unter EXAKT diesem Namen als type "Task" ausgeben, Beschreibung beginnt mit "ERLEDIGT". Nie denselben Task unter neuem Namen melden, Tasks mit [erledigt] nicht erneut als offen.
 
 DEDUP: Name aus Liste unten? Exakt verwenden. Sonst neu.
 
@@ -477,28 +475,6 @@ def call_llm(transcript: str, model: str, system_prompt: str) -> dict:
         ) from e
 
 
-# Arbeitsschritte einer Session, die das Modell gern als Task ausgibt: "PR #262",
-# "task_556", "T1: CLI-Strings auf Englisch", "Implementierer A0", "status".
-# Sie sind mit der Session erledigt, aber niemand schliesst sie je — 97 solcher
-# Karteileichen standen im Backlog. Nur Tasks werden gefiltert; ein Project oder
-# Decision mit demselben Namen bleibt erlaubt.
-_STEP_TASK_NAME = re.compile(
-    r"^(?:"
-    r"(?:PR|MR|Review|Issue|Ticket)[\s#-]*(?:PR[\s#-]*)?\d+"  # PR #262, Review PR 329, PR-287
-    r"|#\d+"                                            # #607
-    r"|task[_ -]?\d+"                                   # task_556
-    r"|T\d+[:.]"                                        # T1: CLI-Strings…
-    r"|Phase \d+"                                       # Phase 0 - Rollenwrapper
-    r"|Implementierer [A-Z]\d*"                         # Implementierer A0
-    r"|status\s*$"                                      # nackt; "Statusbericht" bleibt
-    r")", re.I)
-
-
-def is_step_task(name: str, typ: str) -> bool:
-    """True, wenn der Eintrag ein Arbeitsschritt statt einer eigenstaendigen Aufgabe ist."""
-    return typ.strip().lower() == "task" and bool(_STEP_TASK_NAME.match(name.strip()))
-
-
 # Abschlussmeldung statt offener Arbeit: "PR #225 gemergt", "wurde geprueft",
 # "ERLEDIGT …". Das Modell legt solche Schritte trotz Prompt-Regel als Task an;
 # ohne Status zaehlen sie dann ewig als offen. Spiegelt server._done_hint — der
@@ -582,8 +558,6 @@ def upsert_entity(client: MCPClient, ent: dict, origin: Optional[dict] = None,
     typ = ent.get("type", "").strip()
     if not name or not typ:
         return f"skip (incomplete): {ent}"
-    if is_step_task(name, typ):
-        return f"[skip]   Arbeitsschritt, kein Task: {name}"
     if typ.lower() == "project":
         # Projekte entstehen nur noch ueber die Herkunft (Repo), map-dir oder den User.
         # Das LLM machte aus Release-Notizen Pseudo-Projekte ("KaiGuard-Release
@@ -595,6 +569,12 @@ def upsert_entity(client: MCPClient, ent: dict, origin: Optional[dict] = None,
     if found and not stored_type:
         stored_type = typ  # Zeile ohne Typ-Praefix (aeltere Server): LLM-Typ annehmen
     done = _done_text(descr)
+
+    if typ.lower() == "task" and stored_type != "Task":
+        # Tasks nur on-demand: angelegt werden sie per memory_add, /tasks-UI oder CLI.
+        # Der Extraktor schliesst bestehende Tasks und macht aus einer bestehenden
+        # Decision kein Task-Objekt.
+        return f"[skip]   Task nur on-demand: {name}"
 
     # Abschluss greift am GESPEICHERTEN Typ: das Modell meldet Erledigtes gern als
     # Decision/Solution — der Task blieb dann offen und daneben entstand eine Decision.

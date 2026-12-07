@@ -519,10 +519,6 @@ del _lib_name
 # ai-rem ingest, session.created → catchup + Update-Check).
 OPENCODE_PLUGIN_TS = _pkg_text("clients/opencode/ai-rem.ts")
 
-# save-plan.py: PostToolUse-Hook auf ExitPlanMode — speichert den finalisierten Plan
-# als offenen Task in ai-rem (Frontmatter name/description/status). Fail-silent.
-SAVE_PLAN_PY = _pkg_text("hooks/save-plan.py")
-
 # vault-secret-reminder.py: PostToolUse-Hook auf Bash — erkennt Auth-/401-Fehler in
 # der Ausgabe und erinnert daran, das Secret aus dem Vault zu holen statt den User um
 # Token/Login zu bitten. Fail-silent.
@@ -735,7 +731,6 @@ _CLIENT_ARTIFACTS: dict[str, tuple[str, str]] = {
     "hooks/system-check.py": ("/hooks/system-check.py", SYSTEM_CHECK_PY),
     "hooks/auto-memory.py": ("/hooks/auto-memory.py", AUTO_MEMORY_HOOK_PY),
     "hooks/claude-md-guard.py": ("/hooks/claude-md-guard.py", CLAUDE_MD_GUARD_PY),
-    "hooks/save-plan.py": ("/hooks/save-plan.py", SAVE_PLAN_PY),
     "hooks/vault-secret-reminder.py": ("/hooks/vault-secret-reminder.py", VAULT_SECRET_REMINDER_PY),
     "bin/ai-rem": ("/bin/ai-rem", AI_REM_CLI_SRC),
     **{"lib/" + name: ("/lib/" + name, src) for name, src in CLI_LIB_FILES.items()},
@@ -1541,7 +1536,10 @@ mcp = FastMCP(
         "gepinnte Regeln (sort_order) erreichen jede Session.\n"
         "- Project: laufende Arbeit, Ziele. Relative Daten → absolute.\n"
         "- Topic: Pointer auf externe Systeme/Referenzen.\n"
-        "- Task/Decision/Problem/Solution/Tool: offene Aufgaben, Architektur, Bugs, Lösungen, Tools.\n"
+        "- Task/Decision/Problem/Solution/Tool: Architektur, Bugs, Lösungen, Tools.\n"
+        "  Task NUR auf ausdrücklichen Wunsch des Users anlegen — nie automatisch. Offene "
+        "Arbeit der nächsten Session ist kein Gedächtnisinhalt; der Nutzer sagt, was als "
+        "Task bleiben soll.\n"
         "  Task abschließen: memory_add(name, 'Task', extra={'status': 'erledigt'}) — das genügt, "
         "archiviert wird automatisch nach der Karenzzeit. Status: offen | laufend | blockiert | "
         "erledigt (Synonyme wie 'gemergt' oder 'done' werden gemappt, Freitext landet in status_note).\n"
@@ -1764,11 +1762,6 @@ async def auto_memory_hook_route(request: Request) -> PlainTextResponse:
 @mcp.custom_route("/hooks/claude-md-guard.py", methods=["GET"])
 async def claude_md_guard_hook_route(request: Request) -> PlainTextResponse:
     return PlainTextResponse(CLAUDE_MD_GUARD_PY, media_type="text/x-python")
-
-
-@mcp.custom_route("/hooks/save-plan.py", methods=["GET"])
-async def save_plan_hook_route(request: Request) -> PlainTextResponse:
-    return PlainTextResponse(SAVE_PLAN_PY, media_type="text/x-python")
 
 
 @mcp.custom_route("/hooks/vault-secret-reminder.py", methods=["GET"])

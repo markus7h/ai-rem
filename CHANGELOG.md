@@ -15,6 +15,16 @@ German).
 
 ## [Unreleased]
 
+### Changed
+
+- **Tasks are created on demand only:** nothing writes a task by itself any more. The
+  extractor skips every `Task` whose name it does not already know — it still closes a
+  stored task when the transcript reports it finished, and it no longer turns an existing
+  entry into a task. The `ExitPlanMode` plan hook (`hooks/save-plan.py`) is removed, so a
+  finalized plan stays a file; the client setup unregisters a hook entry left by earlier
+  runs and deletes the deployed file. Dropped with it: the `is_step_task()` name filter,
+  which is unreachable once no task is created.
+
 ## [1.19.0] – 2026-12-07
 
 ### Added

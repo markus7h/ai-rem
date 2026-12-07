@@ -29,7 +29,7 @@ def _manifest():
 def test_jede_ausgelieferte_datei_steht_im_manifest():
     """Alles, was install_hooks/install_cli/install_commands holt, muss drin sein."""
     erwartet = {"hooks/system-check.py", "hooks/auto-memory.py",
-                "hooks/claude-md-guard.py", "hooks/save-plan.py",
+                "hooks/claude-md-guard.py",
                 "hooks/vault-secret-reminder.py", "bin/ai-rem",
                 "commands/setup-ai-rem.md", "commands/memory-cleanup.md",
                 "commands/migrate-claude-md.md", "commands/ai-rem-update.md",

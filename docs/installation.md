@@ -123,7 +123,6 @@ ai-rem/
 │                               #   + embedded setup.py/bash/PS1 scripts and hooks)
 ├── bin/ai-rem                  # CLI (status/search/ingest/catchup, pure stdlib, no venv)
 ├── lib/                        # extractor (+ md-fallback/catchup), heuristic, mcp_client
-├── hooks/save-plan.py          # PostToolUse hook: ExitPlanMode → open Task in ai-rem
 ├── hooks/vault-secret-reminder.py  # PostToolUse hook: Bash → vault-secret reminder on auth failure
 ├── docs/                       # architecture (md + Mermaid + PDF), MCP function docs,
 │                               #   release-history.md (archived notes ≤ v0.1.5)
