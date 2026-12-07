@@ -131,6 +131,8 @@ personal=true (nur der Nutzer selbst sieht den Eintrag, Kollegen nicht — unabh
 
 NICHT speichern: Code-Pfade, git-log, Funktionsnamen, Rezepte, Smalltalk, triviale sofort-behobene Fehler.
 
+NIEMALS in name oder description: Passwoerter, Tokens, API-Keys, private Schluessel, IBANs, Zugangsdaten in URLs — auch nicht auszugsweise. Das Transcript kommt aus dem Chat und kann sie enthalten. Nur als Vermerk speichern (\"Token in mykeyvault hinterlegt\"), nie den Wert.
+
 Task NUR fuer Arbeit, die nach der Session offen bleibt. KEIN Task fuer Schritte, die in der Session erledigt wurden ("PR #262", "task_556", "T1: …", "Phase 0", "Deploy beobachten"). Erledigtes gehoert als Decision/Solution gespeichert, nicht als Task. Task-Beschreibung, die einen Abschluss meldet, mit "ERLEDIGT" beginnen.
 Ist ein Task aus "Bekannte Tasks" unten laut Transcript erledigt (gesendet, eingetragen, gemergt …): unter EXAKT diesem Namen als type "Task" ausgeben, Beschreibung beginnt mit "ERLEDIGT". Nie denselben Task unter neuem Namen wieder anlegen. Tasks mit [erledigt] nicht erneut als offen ausgeben.
 Jeder Task gehoert zu einem Projekt: Relation Task TEIL_VON <Projektname>, wenn eines der aktiven Projekte unten passt.
@@ -140,12 +142,18 @@ DEDUP: Name aus Liste unten? Exakt verwenden. Sonst neu.
 JSON sofort."""
 
 
+def _keep_thinking() -> bool:
+    """AI_REM_EXTRACT_THINKING=0 laesst Denkbloecke weg (Default: mitschicken)."""
+    return os.environ.get("AI_REM_EXTRACT_THINKING", "1").strip().lower() not in ("0", "false", "no", "off")
+
+
 def _content_to_text(content: Any) -> str:
     """Extract semantic text from a message content block.
 
     Drops tool_use / tool_result entirely (pure noise for extraction).
     Keeps text and thinking blocks (thinking often reveals reasoning
-    that didn't make it into the visible reply).
+    that didn't make it into the visible reply); AI_REM_EXTRACT_THINKING=0
+    drops the thinking blocks.
     """
     if isinstance(content, str):
         return content
@@ -157,7 +165,7 @@ def _content_to_text(content: Any) -> str:
             t = block.get("type")
             if t == "text":
                 parts.append(block.get("text", ""))
-            elif t == "thinking":
+            elif t == "thinking" and _keep_thinking():
                 txt = block.get("thinking", "")
                 if txt:
                     parts.append(f"[thinking] {txt}")
@@ -183,7 +191,7 @@ def _opencode_chunks(doc: dict) -> List[tuple]:
                 continue
             if p.get("type") == "text":
                 parts.append(p.get("text", ""))
-            elif p.get("type") == "reasoning" and p.get("text"):
+            elif p.get("type") == "reasoning" and p.get("text") and _keep_thinking():
                 parts.append(f"[thinking] {p['text']}")
         chunks.append(("USER" if role == "user" else "ASSISTANT", "\n".join(x for x in parts if x)))
     return chunks
