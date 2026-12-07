@@ -270,12 +270,10 @@ def test_herkunft_erzwingt_kontext_und_projekt():
     out = upsert_relation(c, {"from_name": "TPL_Bekannter Task", "relation": "TEIL_VON",
                               "to_name": "TPL_Pseudo #244"}, origin, tasks)
     assert out.startswith("[skip]")
-    # Preference behaelt den LLM-Kontext.
-    upsert_entity(c, {"type": "Preference", "name": "TPL_Pref", "description": "x",
-                      "context": "work"}, origin, tasks)
-    rows = server._rows(server.db_exec("MATCH (e:Entity {id: $id}) RETURN e.context",
-                                       {"id": server._id("TPL_Pref")}))
-    assert rows[0][0] == "work"
+    # Preferences sind nicht mehr der Ausgabe-Pfad des Extraktors.
+    out = upsert_entity(c, {"type": "Preference", "name": "TPL_Pref", "description": "x",
+                            "context": "work"}, origin, tasks)
+    assert out.startswith("[skip]")
 
 
 def test_herkunft_haengt_fremden_task_nicht_um():
@@ -312,13 +310,11 @@ def test_prompt_zeigt_status_und_session():
 
     tasks = _fetch_recent_tasks(_Client())
     assert tasks == ["Mail an Bob [erledigt]", "Offen [offen]"]
-    prompt = _build_system_prompt(["Mail an Bob", "Zebra"], [], tasks, ["Regel A"],
+    prompt = _build_system_prompt(["Mail an Bob", "Zebra"], [], tasks,
                                   {"project": "ai-rem", "context": "private"})
     assert "Session: Projekt ai-rem, Kontext private" in prompt
     assert "- Mail an Bob [erledigt]" in prompt
     assert prompt.count("Mail an Bob") == 1
-    # Preferences werden vollständig gelistet statt unter das 50er-Limit zu fallen.
-    assert "- Regel A" in prompt
 
 
 def test_ingest_nutzt_herkunft(tmp_path, monkeypatch):

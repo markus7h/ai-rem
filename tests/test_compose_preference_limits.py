@@ -1,8 +1,9 @@
 """Die Preference-Limits müssen aus der `.env` im Container ankommen.
 
-`server.py` liest `DISCOVER_ROUTINES_LIMIT` (Routinen pro /discover-Prompt) und
-`CONTEXT_PREF_LIMIT` (Preferences in memory_get_context, dieselbe Schnittlinie, die die
-Web-UI /prefs malt) beide aus der Umgebung. Fehlt einer der beiden in der
+`server.py` liest `DISCOVER_ROUTINES_LIMIT` (Routinen pro /discover-Prompt),
+`CONTEXT_PREF_LIMIT` (wie viele Bereiche memory_get_context lädt), `CONTEXT_PREF_CHARS`
+(Zeichen pro Bereich) und `AI_REM_PREF_MAX` (Obergrenze aktiver Bereiche) aus der
+Umgebung. Fehlt einer davon in der
 `environment`-Liste von docker-compose.yml, gilt stillschweigend der Code-Default: auf
 mystorage standen 26 in der `.env`, die /prefs-UI zeigte trotzdem 15 und sechs von 21
 gepinnten Rules fehlten im Session-Kontext — ohne jeden Fehler (#226).
@@ -13,8 +14,9 @@ import yaml
 
 COMPOSE = pathlib.Path(__file__).resolve().parent.parent / "docker-compose.yml"
 
-# Beide Limits kuratieren dieselben gepinnten Preferences, also müssen beide konfigurierbar sein.
-GRENZEN = ("DISCOVER_ROUTINES_LIMIT", "CONTEXT_PREF_LIMIT")
+# Alle vier kuratieren dieselben Preferences, also müssen alle vier konfigurierbar sein.
+GRENZEN = ("DISCOVER_ROUTINES_LIMIT", "CONTEXT_PREF_LIMIT", "CONTEXT_PREF_CHARS",
+           "AI_REM_PREF_MAX")
 
 
 def _env_keys() -> set:
