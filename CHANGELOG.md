@@ -15,6 +15,8 @@ German).
 
 ## [Unreleased]
 
+## [1.22.0] – 2026-12-07
+
 ### Added
 
 - **Vault access per person:** `vault-api` (mykeyvault v1.6.0) verifies any bearer it does not
@@ -41,7 +43,7 @@ German).
   priority, `vault-env` output byte-exact, exit 1 without a vault URL (7 cases).
   `tests/test_multi_user.py`: a non-admin gets `vault_url` with an empty `vault_token`.
 
-Refs: ai-rem#239, mykeyvault#23, mykeyvault#25.
+Refs: ai-rem#239 (#271), mykeyvault#23 (#25), mykeyvault#19.
 
 ## [1.21.0] – 2026-12-07
 
@@ -1537,7 +1539,8 @@ the new instance recomputes them.
 - Compose network moved to IPv6 (`fd00:24:9:68::/64`, routed) (#76) and dual-stack
   bind instead of `uvicorn(host=…)`, with `HOST` now defaulting to `::` (#75).
 
-[Unreleased]: https://github.com/markus7h/ai-rem/compare/v1.21.0...HEAD
+[Unreleased]: https://github.com/markus7h/ai-rem/compare/v1.22.0...HEAD
+[1.22.0]: https://github.com/markus7h/ai-rem/compare/v1.21.0...v1.22.0
 [1.21.0]: https://github.com/markus7h/ai-rem/compare/v1.20.0...v1.21.0
 [1.20.0]: https://github.com/markus7h/ai-rem/compare/v1.19.0...v1.20.0
 [1.19.0]: https://github.com/markus7h/ai-rem/compare/v1.18.0...v1.19.0
