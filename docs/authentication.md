@@ -202,7 +202,10 @@ shared vault token: `/api/client-config` gives them the `vault_url` and their ow
 token is the access, revoked in one place (`memory_token_revoke`). The shared
 `AI_REM_PAIR_VAULT_TOKEN` stays an admin matter — it is the master key, not the access.
 Scripts that need an environment pull the same access with `eval "$(ai-rem vault-env)"`
-instead of a hand-maintained env file. Whoever gets in sees the whole vault: an
+instead of a hand-maintained env file: it prints the two lines `VAULT_API_URL` and
+`VAULT_API_TOKEN` that `llm-stack/deploy.sh` and `rotate-keys.py` already read. Keep the
+`eval` inside the subshell — evaluating it in your current shell would leave the token
+overridden for good. Whoever gets in sees the whole vault: an
 item allow-list per person is deliberately not part of this.
 
 Following the same pattern, `ai-rem run` supplies any local stdio MCP server with secrets

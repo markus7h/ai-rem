@@ -818,9 +818,13 @@ def _vault_access(c: MCPClient) -> tuple:
 
 
 def cmd_vault_env(c: MCPClient, a):
-    """`ai-rem vault-env`: Vault-Zugang als export-Zeilen fuer Skripte, die eine Env
-    brauchen (mykeyvault#19). Der Token ist das eigene Geraetetoken — statt einer von
-    Hand gepflegten env-Datei mit geteiltem Token, die niemand rotiert."""
+    """`ai-rem vault-env`: Vault-Zugang als zwei export-Zeilen fuer Skripte, die eine
+    Env brauchen (mykeyvault#19). Der Token ist das eigene Geraetetoken — statt einer von
+    Hand gepflegten env-Datei mit geteiltem Token, die niemand rotiert.
+
+    `eval "$(ai-rem vault-env)"` in einer Subshell ist bewusst nicht gemeint: ein eval in
+    der aktuellen Shell ueberschreibt VAULT_API_TOKEN dauerhaft und der Wert landet in der
+    Historie bzw. im Umgebungsblock kinnder Prozesse."""
     url, tok = _vault_access(c)
     if not url:
         sys.stderr.write("ai-rem: vault_url nicht verfuegbar (Server zu alt oder Vault nicht konfiguriert)\n")
@@ -828,7 +832,9 @@ def cmd_vault_env(c: MCPClient, a):
     if not tok:
         sys.stderr.write("ai-rem: kein Geraetetoken — erst `ai-rem pair` laufen lassen\n")
         sys.exit(1)
-    sys.stdout.write(f'export VAULT_URL="{url}"\nexport VAULT_API_TOKEN="{tok}"\n')
+    # Die beiden Namen sind die Konvention der Skripte (llm-stack/deploy.sh,
+    # rotate-keys.py) — VAULT_URL allein liesse sie weiter mit "fehlen" abbrechen.
+    sys.stdout.write(f'export VAULT_API_URL="{url}"\nexport VAULT_API_TOKEN="{tok}"\n')
 
 
 def cmd_vault_mcp(c: MCPClient, a):

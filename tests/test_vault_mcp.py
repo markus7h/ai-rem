@@ -105,7 +105,8 @@ def test_vault_env_export_zeilen(cli, capsys):
     c = _client(cli, {"vault_url": "https://vault.test:8223", "vault_token": ""})
     cli.cmd_vault_env(c, None)
     out = capsys.readouterr().out
-    assert out == f'export VAULT_URL="https://vault.test:8223"\nexport VAULT_API_TOKEN="{TOKEN}"\n'
+    assert out == ('export VAULT_API_URL="https://vault.test:8223"\n'
+                   f'export VAULT_API_TOKEN="{TOKEN}"\n')
 
 
 def test_vault_env_ohne_url_exit_1(cli, capsys):
@@ -113,6 +114,17 @@ def test_vault_env_ohne_url_exit_1(cli, capsys):
         cli.cmd_vault_env(_client(cli, {"vault_token": ""}), None)
     assert e.value.code == 1
     assert "vault_url" in capsys.readouterr().err
+
+
+def test_vault_env_ohne_geraetetoken_exit_1(cli, capsys):
+    """Ohne Coupling gibt es keinen Zugang — die Skripte sollen abbrechen, statt mit
+    leerem Bearer gegen den Vault zu laufen."""
+    c = _client(cli, {"vault_url": "https://vault.test:8223", "vault_token": ""})
+    c.token = ""  # Rechner ohne Kopplung
+    with pytest.raises(SystemExit) as e:
+        cli.cmd_vault_env(c, None)
+    assert e.value.code == 1
+    assert "pair" in capsys.readouterr().err
 
 
 def test_geteilter_token_hat_vorrang(cli):

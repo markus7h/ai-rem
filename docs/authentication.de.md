@@ -209,7 +209,10 @@ geteilten Vault-Token: `/api/client-config` liefert ihm die `vault_url`, der Tok
 eigene Gerätetoken, und gesperrt wird er an einer Stelle (`memory_token_revoke`). Der
 geteilte `AI_REM_PAIR_VAULT_TOKEN` bleibt Admin-Sache — er ist die Vollmacht, nicht der
 Zugang. Skripte, die eine Env brauchen, ziehen sich den Zugang mit `eval "$(ai-rem
-vault-env)"` (URL + eigenes Gerätetoken) statt mit einer von Hand gepflegten env-Datei.
+vault-env)"` statt mit einer von Hand gepflegten env-Datei: die Ausgabe sind die zwei
+Zeilen `VAULT_API_URL` und `VAULT_API_TOKEN`, die `llm-stack/deploy.sh` und
+`rotate-keys.py` ohnehin lesen. In der eigenen Shell gilt das nur für die Subshell —
+ein `eval` in der aktuellen Shell würde den Token dauerhaft überschreiben.
 Wer durch ist, sieht den gesamten Vault — eine Item-Freigabe je Person gibt es bewusst
 nicht.
 

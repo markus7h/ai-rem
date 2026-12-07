@@ -25,9 +25,9 @@ German).
   delete is logged as `access user=… <action> item=…` — never a secret value. Access means
   content: whoever authenticates sees the whole vault, an item allow-list per person was
   deliberately not built (mykeyvault#23).
-- `ai-rem vault-env` prints the vault access as two `export` lines (`VAULT_URL` plus the
-  caller's own device token) for scripts that read an environment, replacing hand-maintained
-  env files with a shared token (mykeyvault#19).
+- `ai-rem vault-env` prints the vault access as the two `export` lines a script already
+  reads (`VAULT_API_URL` plus `VAULT_API_TOKEN`, the latter being the caller's own device
+  token) instead of a hand-maintained env file holding a shared token (mykeyvault#19).
 
 ### Changed
 
