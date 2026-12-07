@@ -35,6 +35,9 @@ German).
   their neighbors up to the set distance), view capped at 500 nodes (matches
   first), nodes without connections hidden by default with a "show unconnected"
   toggle (#260).
+- `/graph`: "max. nodes" field raises the 500-node default in steps of 500;
+  "connected only" renamed to "focus on selection" with a tooltip, since it was
+  easy to confuse with "show unconnected".
 
 ### Fixed
 
