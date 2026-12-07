@@ -284,14 +284,17 @@ class MCPClient:
         return cfg
 
     def vault_secret(self, item: str) -> str:
-        """Passwort-Feld eines mykeyvault-Items (GET <vault_url>/secret/<item>) mit den
-        Vault-Daten aus client_config(). Nur fuer Admin-Tokens verfuegbar, nie cachen,
-        nie auf Platte schreiben."""
+        """Passwort-Feld eines mykeyvault-Items (GET <vault_url>/secret/<item>).
+
+        Zugang je Person: hat der Nutzer keinen geteilten vault_token (bekommt nur der
+        Admin), geht das eigene Geraetetoken an den Vault — der prüft es bei ai-rem
+        (VAULT_VERIFY_URL, mykeyvault v1.6.0) und sperrt es mit memory_token_revoke.
+        Nie cachen, nie auf Platte schreiben."""
         cfg = self.client_config()
-        base, tok = cfg.get("vault_url") or "", cfg.get("vault_token") or ""
+        base, tok = cfg.get("vault_url") or "", cfg.get("vault_token") or self.token
         if not base or not tok:
             raise MCPError("Vault-Daten nicht verfügbar (Server < 1.7, Vault nicht konfiguriert "
-                           "oder kein Admin-Token)")
+                           "oder kein Gerätetoken — `ai-rem pair`)")
         url = base.rstrip("/") + "/secret/" + urllib.parse.quote(item, safe="")
         try:
             req = urllib.request.Request(url, headers={"Authorization": f"Bearer {tok}"})

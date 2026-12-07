@@ -76,14 +76,60 @@ def test_execve_mit_vault_env(cli, monkeypatch, tmp_path):
     assert env["NODE_EXTRA_CA_CERTS"] == "/etc/ssl/own-ca.pem", "bestehende Env muss erhalten bleiben"
 
 
-def test_ohne_vault_daten_exit_1(cli, monkeypatch, tmp_path, capsys):
+def test_ohne_vault_url_exit_1(cli, monkeypatch, tmp_path, capsys):
     _write_entry(tmp_path)
     monkeypatch.setattr(cli.os, "execve", lambda *a: pytest.fail("darf nicht starten"))
-    for cfg in ({}, {"vault_url": "https://vault.test", "vault_token": ""}):
-        with pytest.raises(SystemExit) as e:
-            cli.cmd_vault_mcp(_client(cli, cfg), None)
-        assert e.value.code == 1
+    with pytest.raises(SystemExit) as e:
+        cli.cmd_vault_mcp(_client(cli, {}), None)
+    assert e.value.code == 1
     assert "Vault-Daten nicht verfügbar" in capsys.readouterr().err
+
+
+def test_ohne_geteilten_token_geht_das_geraetetoken(cli, monkeypatch, tmp_path):
+    """Zugang je Person (mykeyvault#23): vault-api prueft unser Geraetetoken bei ai-rem,
+    der geteilte Admin-Token ist nicht mehr noetig."""
+    _write_entry(tmp_path)
+    calls = []
+    monkeypatch.setattr(cli.os, "execve", lambda path, argv, env: calls.append((path, argv, env)))
+    monkeypatch.setattr(subprocess, "call", lambda argv, env=None: calls.append(("call", argv, env)) or 0)
+    c = _client(cli, {"vault_url": "https://vault.test:8223", "vault_token": ""})
+    assert c.token == TOKEN
+    try:
+        cli.cmd_vault_mcp(c, None)
+    except SystemExit as e:
+        assert e.code == 0
+    assert calls[0][2]["VAULT_API_TOKEN"] == TOKEN
+
+
+def test_vault_env_export_zeilen(cli, capsys):
+    c = _client(cli, {"vault_url": "https://vault.test:8223", "vault_token": ""})
+    cli.cmd_vault_env(c, None)
+    out = capsys.readouterr().out
+    assert out == ('export VAULT_API_URL="https://vault.test:8223"\n'
+                   f'export VAULT_API_TOKEN="{TOKEN}"\n')
+
+
+def test_vault_env_ohne_url_exit_1(cli, capsys):
+    with pytest.raises(SystemExit) as e:
+        cli.cmd_vault_env(_client(cli, {"vault_token": ""}), None)
+    assert e.value.code == 1
+    assert "vault_url" in capsys.readouterr().err
+
+
+def test_vault_env_ohne_geraetetoken_exit_1(cli, capsys):
+    """Ohne Coupling gibt es keinen Zugang — die Skripte sollen abbrechen, statt mit
+    leerem Bearer gegen den Vault zu laufen."""
+    c = _client(cli, {"vault_url": "https://vault.test:8223", "vault_token": ""})
+    c.token = ""  # Rechner ohne Kopplung
+    with pytest.raises(SystemExit) as e:
+        cli.cmd_vault_env(c, None)
+    assert e.value.code == 1
+    assert "pair" in capsys.readouterr().err
+
+
+def test_geteilter_token_hat_vorrang(cli):
+    c = _client(cli, {"vault_url": "https://v", "vault_token": VAULT_TOKEN})
+    assert cli._vault_access(c) == ("https://v", VAULT_TOKEN)
 
 
 def test_ohne_vault_entry_hinweis_auf_update(cli, monkeypatch, tmp_path, capsys):

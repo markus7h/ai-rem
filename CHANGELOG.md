@@ -15,6 +15,34 @@ German).
 
 ## [Unreleased]
 
+### Added
+
+- **Vault access per person:** `vault-api` (mykeyvault v1.6.0) verifies any bearer it does not
+  know against ai-rem's existing `GET /api/token/verify`, so a person's own device token opens
+  the vault. Access is revoked in one place (`memory_token_revoke`) and every read, write and
+  delete is logged as `access user=… <action> item=…` — never a secret value. Access means
+  content: whoever authenticates sees the whole vault, an item allow-list per person was
+  deliberately not built (mykeyvault#23).
+- `ai-rem vault-env` prints the vault access as the two `export` lines a script already
+  reads (`VAULT_API_URL` plus `VAULT_API_TOKEN`, the latter being the caller's own device
+  token) instead of a hand-maintained env file holding a shared token (mykeyvault#19).
+
+### Changed
+
+- `GET /api/client-config` serves `vault_url` to every paired client, not only the admin — the
+  URL is not a secret and a non-admin needs it to reach the vault with his own token. The
+  shared `vault_token` stays admin-only: it is the master key, not the access. `vault_secret()`
+  and `ai-rem vault-mcp` fall back to the caller's device token when no shared token was
+  served, so `plugin:mykeyvault` works for non-admins (ai-rem#239).
+
+### Tests
+
+- `tests/test_vault_mcp.py`: device token when no shared token was served, shared token keeps
+  priority, `vault-env` output byte-exact, exit 1 without a vault URL (7 cases).
+  `tests/test_multi_user.py`: a non-admin gets `vault_url` with an empty `vault_token`.
+
+Refs: ai-rem#239, mykeyvault#23, mykeyvault#25.
+
 ## [1.21.0] – 2026-12-07
 
 ### Changed

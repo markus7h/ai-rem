@@ -89,7 +89,11 @@ def _scenario() -> None:
     assert anna.post("/api/backup/now").status_code == 403
     assert anna.post("/api/models/config", json={"extract": "x", "cleanup": "x", "embed": "x"}).status_code == 403
     assert "Nur für den Admin" in tool(anna, "memory_user_list")
-    assert anna.get("/api/client-config").json()["vault_token"] == ""
+    cfg_a = anna.get("/api/client-config").json()
+    assert cfg_a["vault_token"] == ""
+    # Die URL bekommt jeder Gekoppelte: ohne geteilten Token geht er mit seinem
+    # eigenen Geraetetoken zum Vault (mykeyvault#23).
+    assert cfg_a["vault_url"] and cfg_a["user"] == "anna"
     assert admin.get("/export").status_code == 200
     assert "anna" in tool(admin, "memory_user_list")
 

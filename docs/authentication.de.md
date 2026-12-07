@@ -37,11 +37,11 @@ begrenzt, die Freigabe verlangt den UI-Login, und jede Entscheidung wird protoko
 
 Was übergeben wird: ein frischer Gerätetoken für den freigebenden Nutzer (oder, als Admin, für den im Dialog eingetragenen Nutzer; siehe [Mehrere Nutzer](#mehrere-nutzer)) — und mehr wird auf dem Rechner nicht gespeichert.
 Der Installer legt ihn im OS-Keychain ab; alles Weitere, was ein Client braucht
-(LLM-Router-Key, mykeyvault-URL und -Token), kommt pro Lauf von `GET /api/client-config`,
+(LLM-Router-Key, mykeyvault-URL), kommt pro Lauf von `GET /api/client-config`,
 authentifiziert mit genau diesem Token (siehe [Konfiguration](configuration.de.md)).
 `/api/pair/poll` liefert bei gesetztem `AI_REM_PAIR_VAULT_TOKEN` und Admin-Token weiterhin
 `vault_token`/`vault_url` — deprecated, nur für Installer vor 1.7; der aktuelle Installer
-ignoriert die Felder.
+ignoriert die Felder und geht ohne geteilten Token mit dem eigenen Gerätetoken zum Vault.
 
 Reihenfolge im Installer: Env `AI_REM_TOKEN` → SSH-Pull von `ssh_host` (still, wenn ein
 SSH-Key eingerichtet ist) → Token bereits im Keychain → Kopplung → Eingabe. `ai-rem pair`
@@ -201,6 +201,20 @@ mcp-proxy`, einen stdio-MCP-Server, der den Keychain liest und zum HTTP-Endpoint
 und `ai-rem vault-mcp`, das den Vault-Zugang von `/api/client-config` holt und den
 mykeyvault-MCP damit im Env per `exec` startet. Ein `401` vom Server kommt als
 JSON-RPC-Fehler mit dem Hinweis `ai-rem pair` an.
+
+**Zugang zum Vault je Person:** der Vault akzeptiert seit mykeyvault v1.6.0 auch das
+eigene Gerätetoken — `vault-api` fragt unbekannte Bearer über `VAULT_VERIFY_URL` bei der
+ai-rem-Verifier-Route (`GET /api/token/verify`) ab. Ein Nicht-Admin braucht deshalb keinen
+geteilten Vault-Token: `/api/client-config` liefert ihm die `vault_url`, der Token ist das
+eigene Gerätetoken, und gesperrt wird er an einer Stelle (`memory_token_revoke`). Der
+geteilte `AI_REM_PAIR_VAULT_TOKEN` bleibt Admin-Sache — er ist die Vollmacht, nicht der
+Zugang. Skripte, die eine Env brauchen, ziehen sich den Zugang mit `eval "$(ai-rem
+vault-env)"` statt mit einer von Hand gepflegten env-Datei: die Ausgabe sind die zwei
+Zeilen `VAULT_API_URL` und `VAULT_API_TOKEN`, die `llm-stack/deploy.sh` und
+`rotate-keys.py` ohnehin lesen. In der eigenen Shell gilt das nur für die Subshell —
+ein `eval` in der aktuellen Shell würde den Token dauerhaft überschreiben.
+Wer durch ist, sieht den gesamten Vault — eine Item-Freigabe je Person gibt es bewusst
+nicht.
 
 Nach demselben Muster versorgt `ai-rem run` beliebige lokale stdio-MCP-Server mit Secrets
 aus mykeyvault, ohne dass diese je auf der Workstation liegen:
