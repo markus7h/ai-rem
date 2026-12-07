@@ -114,15 +114,13 @@ LLM_TIMEOUT_S = 900
 
 SYSTEM_PROMPT_BASE = """OUTPUT: JSON nur. Kein Text.
 
-{"entities":[{"type":"Decision|Problem|Solution|Tool|Preference|Project|Topic|Task|Person","name":"<60 Zeichen","description":"1-3 Sätze","context":"private|work|","personal":false}],"relations":[{"from_name":"...","relation":"NUTZT|LÄUFT_AUF|GELÖST_DURCH|HÄNGT_AB_VON|INTEGRIERT_MIT|BEVORZUGT|ARBEITET_AN|GETROFFEN_VON|TEIL_VON","to_name":"..."}]}
+{"entities":[{"type":"Decision|Problem|Solution|Tool|Project|Topic|Task|Person","name":"<60 Zeichen","description":"1-3 Sätze","context":"private|work|","personal":false}],"relations":[{"from_name":"...","relation":"NUTZT|LÄUFT_AUF|GELÖST_DURCH|HÄNGT_AB_VON|INTEGRIERT_MIT|BEVORZUGT|ARBEITET_AN|GETROFFEN_VON|TEIL_VON","to_name":"..."}]}
 
 Leer: {"entities":[],"relations":[]}
 
-SPEICHERN NUR wenn wörtlich im Transcript + (neuer Insight oder Muster). Types: Decision (mit Why+How), Problem→Solution, neue Tools/Infra, Feedback (Präfix "Feedback: "), Projekte, externe Topic-Pointer.
+SPEICHERN NUR wenn wörtlich im Transcript + (neuer Insight oder Muster). Types: Decision (mit Why+How), Problem→Solution, neue Tools/Infra, Projekte, externe Topic-Pointer.
 
-Preference NUR fuer FORCIERTE Verhaltensregeln (Imperativ: "immer X", "nie Y", "erst Z dann W"), Format "Regel: … Why: … How to apply: …". Fakten, Konfig, Env-Vars, DNS, Entscheidungen, Lösungen, PR-/Issue-Referenzen sind NIE Preference — Decision/Solution/Topic.
-
-Vor NEUANLAGE einer Preference pruefen, ob eine thematisch gleiche unter den bekannten Preferences (Block oben) steht — wenn ja, denselben Namen verwenden (Update), nie einen neuen Namen erfinden.
+Preference: NIE ausgeben. Verhaltensregeln und Feedback entscheidet der Nutzer, kein Transcript-Lauf — der Agent haengt sie auf Zuruf als Wunsch an einen bestehenden Bereich (memory_add mit extra.add_wish). Fakten, Konfig, Env-Vars, DNS, Entscheidungen, Lösungen, PR-/Issue-Referenzen sind sowieso Decision/Solution/Topic.
 
 context="private" für: persönliche/Heim-Infrastruktur — eigene Hosts, selbst-gehostete Dienste/Container, Home-Lab, Heimautomation, private Tools/Repos, ~/.claude
 context="work" nur: berufliche Beratung/Kunden
@@ -330,17 +328,6 @@ def _fetch_project_names(client: MCPClient) -> List[str]:
     return [m.group(1).strip() for m in _NAME_LINE.finditer(listing)]
 
 
-def _fetch_preference_names(client: MCPClient) -> List[str]:
-    """Aktive Preferences vollstaendig — Duplikat-Pravention: fallen sie unter das
-    50er-Limit der bekannten Namen, legt das Modell thematisch gleiche Regeln unter
-    neuem Namen an (Git-Account-Auswahl vs. GitHub-Account auf Arbeitsmaschine)."""
-    try:
-        listing = client.call("memory_list", {"type": "Preference"})
-    except Exception:
-        return []
-    return [m.group(1).strip() for m in _NAME_LINE.finditer(listing)]
-
-
 _TASK_LINE = re.compile(r"^-\s+\*\*(.+?)\*\*(?:\s+\[(\w+)\])?.*_\((\d{4}-\d{2}-\d{2})\)_\s*$",
                         re.MULTILINE)
 _STATUS_SUFFIX = re.compile(r"\s+\[\w+\]$")
@@ -374,7 +361,7 @@ def _session_line(origin: Optional[dict]) -> str:
 
 
 def _build_system_prompt(known_names: List[str], projects: Optional[List[str]] = None,
-                         tasks: Optional[List[str]] = None, preferences: Optional[List[str]] = None,
+                         tasks: Optional[List[str]] = None,
                          origin: Optional[dict] = None) -> str:
     # Stabiles zuerst, Wechselndes ans Ende: der LLM-Server cached nur einen
     # byte-gleichen Präfix (#198). Session-Zeile wechselt je Session, Tasks fast immer.
@@ -384,24 +371,16 @@ def _build_system_prompt(known_names: List[str], projects: Optional[List[str]] =
     task_block = _session_line(origin)
     if tasks:
         task_block += "\n\nBekannte Tasks (neueste zuerst):\n" + "\n".join(f"- {t}" for t in tasks)
-    pref_block = ""
-    if preferences:
-        pref_block = ("\n\nBekannte Preferences (ALLE — Duplikate vermeiden: existierende "
-                      "Regel gleichen Themas aktualisieren, nie neuen Namen erfinden):\n"
-                      + "\n".join(f"- {p}" for p in preferences))
     if not known_names:
-        return SYSTEM_PROMPT_BASE + proj_block + pref_block + task_block + "\n\nBekannte Entities: (keine)"
+        return SYSTEM_PROMPT_BASE + proj_block + task_block + "\n\nBekannte Entities: (keine)"
     seen = {_STATUS_SUFFIX.sub("", t) for t in tasks or []}
-    # Preferences sind vollständig oben gelistet → aus dem 50er-Limit herausfiltern.
-    others = [n for n in known_names if n not in (preferences or [])]
-    limited = sorted(n for n in others if n not in seen)[-50:]
+    limited = sorted(n for n in known_names if n not in seen)[-50:]
     block = "\n".join(f"- {n}" for n in limited)
     return (
         SYSTEM_PROMPT_BASE
         + proj_block
-        + pref_block
         + task_block
-        + f"\n\n({len(limited)}/{len(others)} weitere bekannte — bevorzuge diese Namen):\n"
+        + f"\n\n({len(limited)}/{len(known_names)} weitere bekannte — bevorzuge diese Namen):\n"
         + block
     )
 
@@ -531,7 +510,7 @@ def is_done_report(typ: str, descr: str) -> bool:
 # memory_search-Zeile: "[Task] **Name** `[ctx]`: …" (aeltere Server/Tests: "- **Name**: …").
 _SEARCH_LINE = re.compile(r"^(?:\[([^\]]+)\]\s+|-\s+)\*\*(.+?)\*\*", re.MULTILINE)
 # Kontext gehoert der Person bzw. Regel selbst, nicht der Session, in der sie auftaucht.
-_ORIGIN_CTX_EXEMPT = {"preference", "person"}
+_ORIGIN_CTX_EXEMPT = {"person"}
 
 
 def _name_norm(name: str) -> str:
@@ -558,6 +537,10 @@ def upsert_entity(client: MCPClient, ent: dict, origin: Optional[dict] = None,
     typ = ent.get("type", "").strip()
     if not name or not typ:
         return f"skip (incomplete): {ent}"
+    if typ.lower() == "preference":
+        # Bereiche kuratiert der Nutzer: memory_add blockt, hier faellt der Vorschlag
+        # schon vor dem Schreibversuch weg.
+        return f"[skip]   Preference nur per Freigabe: {name}"
     if typ.lower() == "project":
         # Projekte entstehen nur noch ueber die Herkunft (Repo), map-dir oder den User.
         # Das LLM machte aus Release-Notizen Pseudo-Projekte ("KaiGuard-Release
@@ -821,7 +804,7 @@ def ingest_transcript(
         known = _fetch_known_entity_names(client)
         prompt = _build_system_prompt(known, _fetch_project_names(client),
                                       _fetch_recent_tasks(client),
-                                      _fetch_preference_names(client), origin)
+                                      origin)
         print(
             f"transcript: {transcript_path} ({len(flat):,} Zeichen, "
             f"Modell={model}, bekannte Entities: {len(known)})",

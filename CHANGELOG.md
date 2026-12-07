@@ -15,6 +15,21 @@ German).
 
 ## [Unreleased]
 
+### Changed
+
+- **Preferences are areas, approved by you:** one preference is one area holding its wishes as
+  numbered points. An agent appends a wish with
+  `memory_add(name="<existing area>", type="Preference", extra={"add_wish": "…"})` — the stored
+  text is never rewritten, so earlier wishes cannot go missing. A name that is no active area is
+  not created: it is kept as a suggestion (`extra.pending`), stays out of the session context and
+  is approved in `/prefs`, which gained a new-area form and approve/reject actions. Suggestions
+  from the setup seed now go through the same approval route. The transcript extractor emits no
+  preferences at all and no longer sends the full preference list in its prompt.
+- `get_context` shows `CONTEXT_PREF_CHARS` characters per area (default 400, was a hard 120) so an
+  area's wishes are visible, and `AI_REM_PREF_MAX` (default 12) caps how many areas exist. Dropped
+  with the guard: the semantic duplicate check for new preferences (threshold 0.65) — an exact
+  existing area name is the only write target now, so a similar name becomes a suggestion.
+
 ## [1.20.0] – 2026-12-07
 
 ### Changed

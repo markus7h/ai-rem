@@ -36,6 +36,12 @@ input[type=number]{width:60px}
 .toast.show{opacity:1}.toast.ok{border-color:var(--ok);color:var(--ok)}.toast.err{border-color:var(--err);color:var(--err)}
 tr.below{opacity:.5}
 tr.ctxcut td{padding:6px 10px;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--pin);border-top:2px dashed var(--pin);border-bottom:2px dashed var(--pin);background:rgba(128,128,128,.07)}
+.newrow{display:flex;gap:8px;margin-bottom:18px;flex-wrap:wrap;align-items:center}
+.newrow input[type=text]{flex:1;min-width:200px;background:var(--bg);border:1px solid var(--border);color:var(--text);border-radius:5px;padding:6px 9px;font-size:13px}
+.newrow select{width:auto;min-width:96px}
+.go{background:var(--accent);border:none;color:#fff;border-radius:5px;padding:5px 12px;font-size:12px;cursor:pointer;white-space:nowrap}
+.go:hover{background:var(--ah)}
+tr.sugg td{background:rgba(56,142,60,.06)}
 .badge{font-size:10px;text-transform:uppercase;letter-spacing:.05em;color:var(--pin);border:1px solid var(--border);border-radius:4px;padding:1px 6px;margin-left:6px;vertical-align:1px;white-space:nowrap}
 .hd{display:flex;align-items:center;justify-content:space-between;gap:16px 24px;flex-wrap:wrap;margin-bottom:18px;padding-bottom:12px;border-bottom:1px solid var(--border)}
 .hd img{display:block}
@@ -62,7 +68,14 @@ tr.ctxcut td{padding:6px 10px;font-size:11px;text-transform:uppercase;letter-spa
 </nav>
 </header>
 <h1>Preferences</h1>
-<p class="sub"><span id="cnt">—</span> Einträge &nbsp;·&nbsp; 📌 = immer in Session-Kontext &nbsp;·&nbsp; Top <b>__CTX_LIMIT__</b> werden in den Kontext geladen</p>
+<p class="sub"><span id="cnt">—</span> Bereiche &nbsp;·&nbsp; 📌 = immer in Session-Kontext &nbsp;·&nbsp; Top <b>__CTX_LIMIT__</b> werden geladen &nbsp;·&nbsp; höchstens <b>__PREF_MAX__</b> Bereiche</p>
+<div class="newrow">
+  <input type="text" id="n_name" placeholder="Neuer Bereich, z. B. Regeln: CI &amp; Deployment">
+  <input type="text" id="n_wish" placeholder="erster Wunsch (optional)">
+  <select id="n_ctx"><option value="">global</option><option value="private">private</option><option value="work">work</option></select>
+  <button class="go" onclick="createArea()">Bereich anlegen</button>
+</div>
+<p class="sub" style="margin:-8px 0 18px">Ein Wunsch an einem <b>bestehenden</b> Bereich braucht keinen neuen Bereich: dem Agenten sagen, er hängt ihn an (<code>extra.add_wish</code>).</p>
 <table>
   <thead><tr>
     <th style="width:32px">📌</th>
@@ -81,12 +94,27 @@ let prefs=[];
 async function load(){
   prefs=await fetch('/api/preferences').then(r=>r.json()).catch(()=>[]);
   const nArch=prefs.filter(p=>p.archived).length;
-  const nActive=prefs.length-nArch;
-  document.getElementById('cnt').textContent=nActive+(nArch?` (+${nArch} archiviert)`:'');
+  const nSugg=prefs.filter(p=>p.pending).length;
+  const nActive=prefs.length-nArch-nSugg;
+  document.getElementById('cnt').textContent=nActive
+    +(nSugg?` (+${nSugg} Vorschlag)`:'')+(nArch?` (+${nArch} archiviert)`:'');
   const tb=document.getElementById('rows');
-  if(!prefs.length){tb.innerHTML='<tr><td colspan="6" style="color:var(--muted);padding:20px 10px">Keine Preferences.</td></tr>';return;}
+  if(!prefs.length){tb.innerHTML='<tr><td colspan="6" style="color:var(--muted);padding:20px 10px">Keine Bereiche — oben einen anlegen.</td></tr>';return;}
   const LIMIT=__CTX_LIMIT__;
   tb.innerHTML=prefs.map((p,i)=>{
+    if(p.pending){
+      const sep=(i===0||!prefs[i-1].pending)
+        ?`<tr class="ctxcut"><td colspan="6">💡 Vorschläge · noch nicht im Session-Kontext · erst freigeben</td></tr>`:'';
+      return sep+`
+    <tr class="sugg">
+      <td></td>
+      <td><div class="name" onclick="toggleDescr(${i})" title="Klicken zum Aufklappen">${esc(p.name)}<span class="badge">Vorschlag</span></div><div class="descr">${esc(p.descr)||'(ohne Wunsch)'}</div><div class="full-descr" id="fd${i}">${esc(p.descr)||'(ohne Wunsch)'}</div>${p.suggested_by?`<div class="date">vorgeschlagen von ${esc(p.suggested_by)}</div>`:''}</td>
+      <td>${p.context?esc(p.context):'global'}</td>
+      <td></td>
+      <td class="date">${p.updated_at?p.updated_at.slice(0,10):'—'}</td>
+      <td style="white-space:nowrap"><button class="go" onclick="approve(${i})">Freigeben</button> <button class="del" onclick="del(${i})">Ablehnen</button></td>
+    </tr>`;
+    }
     const row=`
     <tr class="${p.archived||i>=LIMIT?'below':''}">
       <td><button class="pin-btn ${p.pinned?'active':''}" onclick="togglePin(${i})" title="${p.pinned?'Unpin':'Pin'}">📌</button></td>
@@ -125,6 +153,25 @@ function toggleDescr(i){
 async function api(action,body){
   const r=await fetch('/api/preferences/'+action,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
   return r.json();
+}
+
+async function createArea(){
+  const name=document.getElementById('n_name').value.trim();
+  if(!name){toast('Name fehlt','err');return;}
+  const r=await api('create',{name,wish:document.getElementById('n_wish').value.trim(),
+                              context:document.getElementById('n_ctx').value});
+  toast((r&&r.result)||'—', (r&&r.result||'').startsWith('⚠')?'err':'ok');
+  if(!((r&&r.result)||'').startsWith('⚠')){
+    document.getElementById('n_name').value='';document.getElementById('n_wish').value='';
+  }
+  load();
+}
+
+async function approve(i){
+  const p=prefs[i];
+  const r=await api('create',{name:p.name,context:p.context});
+  toast((r&&r.result)||'—', (r&&r.result||'').startsWith('⚠')?'err':'ok');
+  load();
 }
 
 async function togglePin(i){

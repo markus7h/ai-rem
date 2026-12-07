@@ -99,6 +99,12 @@ services:
       # Web-UI /prefs malt. Ohne diese Zeile blieb ein CONTEXT_PREF_LIMIT-Wert in der .env
       # wirkungslos: der Container lief auf dem Code-Default 15, obwohl 26 gesetzt waren.
       - CONTEXT_PREF_LIMIT=${CONTEXT_PREF_LIMIT:-15}
+      # Zeichen pro Preference-Bereich im Session-Kontext. 120 reichten für den Kern
+      # plus einen Wunsch — ein Bereich mit fünf Wünschen zeigte nur den ersten.
+      - CONTEXT_PREF_CHARS=${CONTEXT_PREF_CHARS:-400}
+      # Harte Obergrenze aktiver Bereiche. Jeder Bereich lädt in jeden Sessionstart,
+      # deshalb legt memory_add keinen neuen an, sondern merkt einen Vorschlag.
+      - AI_REM_PREF_MAX=${AI_REM_PREF_MAX:-12}
       - LADYBUG_POOL_SIZE=${LADYBUG_POOL_SIZE:-4}
       # Buffer-Pool in MiB. Ohne dieses Limit zielt LadybugDB auf 80% des HOST-RAMs
       # (ignoriert mem_limit). Normalbetrieb braucht bei dieser DB nur ~32 MB → 256 üppig.

@@ -1383,13 +1383,27 @@ def create_entities(setup_cfg, ai_rem_token):
         return parse(post({'jsonrpc': '2.0', 'id': 2, 'method': 'tools/call',
                            'params': {'name': name, 'arguments': args}}))
 
+    def api_post(path, payload):
+        req = urllib.request.Request(KG_URL + path, data=json.dumps(payload).encode('utf-8'),
+                                     headers={'Content-Type': 'application/json',
+                                              'Authorization': 'Bearer ' + (token or '')},
+                                     method='POST')
+        return urllib.request.urlopen(req, timeout=10).read().decode('utf-8')
+
     entities = setup_cfg.get('entities', [
         {'name': 'skill_setup_ai_rem', 'type': 'Tool',
          'description': 'Slash-Command /setup-ai-rem: ai-rem MCP-Server auf neuem System einrichten.'},
     ])
     try:
         for e in entities:
-            tool('memory_add', e)
+            if e.get('type') == 'Preference':
+                # Ein neuer Bereich entsteht sonst nur durch Freigabe in /prefs; dieser
+                # Config-Block ist die kuratierte Liste des Betreibers, kein Autolauf.
+                api_post('/api/preferences/create', {
+                    'name': e.get('name'), 'wish': e.get('description') or '',
+                    'context': e.get('context') or ''})
+            else:
+                tool('memory_add', e)
         print('✓ %d Preferences & Tool-Entities aktualisiert' % len(entities))
     except Exception as ex:
         print('⚠ Entities: %s' % ex)

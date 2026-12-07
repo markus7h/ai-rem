@@ -54,7 +54,9 @@ def _scenario() -> None:
 
     tool(admin, "memory_add", name="Gemeinsames Projekt", type="Project", description="geteilt")
     tool(admin, "memory_add", name="Markus Steuer", type="Task", description="Steuererklärung")
-    tool(admin, "memory_add", name="Markus Stil", type="Preference", description="kurz antworten")
+    # Bereiche entstehen nur ueber die Web-Route — genau die prueft hier mit.
+    assert admin.post("/api/preferences/create",
+                      json={"name": "Markus Stil", "wish": "kurz antworten"}).status_code == 200
     tool(anna, "memory_add", name="Anna Einkauf", type="Task", description="Milch holen")
     tool(anna, "memory_relate", from_name="Anna Einkauf", relation="TEIL_VON",
          to_name="Gemeinsames Projekt")

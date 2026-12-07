@@ -93,6 +93,16 @@ DB_PATH = _env("DB_PATH", "/data/kg.db")
 # Das Pendant für /discover (Routinen je Prompt) ist DISCOVER_ROUTINES_LIMIT (Default
 # 10, definiert beim /discover-Block) — kuratiert über pinned + sort_order 1..N.
 CONTEXT_PREF_LIMIT = int(os.getenv("CONTEXT_PREF_LIMIT", "15"))
+
+# Ein Preference-Bereich im Session-Kontext: Kopf + die nummerierten Wünsche.
+# 120 Zeichen reichten für den Kern plus einen einzigen Wunsch — ein Bereich mit
+# fünf Wünschen zeigte nur den ersten. 400 Zeichen sind pro Bereich die Grenze,
+# bei 15 Bereichen bleiben das höchstens 6 kB.
+CONTEXT_PREF_CHARS = int(os.getenv("CONTEXT_PREF_CHARS", "400"))
+
+# Obergrenze für aktive Bereiche. Ohne sie wächst die Liste mit jedem neuen Wunsch:
+# 2026-12-07 standen 9 Bereiche im Graph, jeder einzelne lädt in jeden Sessionstart.
+AI_REM_PREF_MAX = int(os.getenv("AI_REM_PREF_MAX", "12"))
 BACKUP_DIR = os.getenv("BACKUP_DIR", "/backups")
 MAX_BACKUPS = int(os.getenv("MAX_BACKUPS", "10"))
 LADYBUG_POOL_SIZE = max(1, int(_env("POOL_SIZE", "4")))
@@ -1522,11 +1532,18 @@ mcp = FastMCP(
         "## Speichern — proaktiv, ohne Nachfrage\n"
         "memory_add + memory_relate. Vor neuem Eintrag prüfen ob Entity schon existiert — updaten statt duplizieren.\n\n"
         "Entity-Typen: Person | Project | Task | Tool | Problem | Solution | Decision | Preference | Topic\n"
-        "- Preference: NUR forcierte Verhaltensregeln ('immer X', 'nie Y', 'erst Z dann W'), "
-        "Format 'Regel: … Why: … How to apply: …'. Feedback-Einträge mit Präfix 'Feedback: …'. "
-        "Die Kern-Regel MUSS in die ERSTEN ~120 Zeichen (vor 'Why:'), da get_context auf "
-        "descr[:120] kürzt und alles dahinter passiv unsichtbar bleibt. Fakten, Konfig, Env-Vars, "
-        "DNS, Entscheidungen, Lösungen, PR-/Issue-Referenzen → Topic/Decision/Solution, NIE Preference.\n"
+        "- Preference: NUR forcierte Verhaltensregeln ('immer X', 'nie Y', 'erst Z dann W'). "
+        "Eine Preference ist ein BEREICH ('Regeln: Git & GitHub') und sammelt ihre Wünsche "
+        "nummeriert im Text. Bestehende Bereiche nennt memory_get_context unter 'Routinen & "
+        "Anweisungen' — einen neuen Wunsch dort anhängen: memory_add(name='<bestehender "
+        "Bereich>', type='Preference', extra={'add_wish': '…'}). Nie den Regeltext neu "
+        "schreiben (dabei gehen Wünsche verloren) und nie einen neuen Bereich erfinden: "
+        "memory_add legt keinen an, sondern merkt einen Vorschlag — freigegeben wird ONLY in "
+        "/prefs, und bei AI_REM_PREF_MAX Bereichen ist Schluss. Feedback ('Feedback: …') ist "
+        "ebenso ein Wunsch. pro Bereich zeigt der Session-Kontext CONTEXT_PREF_CHARS Zeichen, "
+        "also Wünsche kurz halten. Fakten, Konfig, Env-Vars, DNS, Entscheidungen, Lösungen, "
+        "PR-/Issue-Referenzen → Topic/Decision/Solution, NIE Preference. Der Transcript-"
+        "Extraktor gibt niemals Preferences aus.\n"
         "  VOR dem Anlegen einer neuen Verhaltensregel prüfen, ob ein Client-Hook "
         "(Claude Code: settings.json; opencode: Plugin — deterministisch, kostet keinen "
         "Routine-Slot) die bessere "
@@ -1846,14 +1863,16 @@ async def manifest_route(request: Request) -> JSONResponse:
 async def api_preferences(request: Request) -> JSONResponse:
     rows = _rows(await db_exec_async(
         f"MATCH (e:Entity {{type: 'Preference'}}) {_ctx_clause('e', '', where=True)} "
-        "RETURN e.id, e.name, e.context, e.pinned, e.sort_order, e.descr, e.updated_at, e.archived"
+        "RETURN e.id, e.name, e.context, e.pinned, e.sort_order, e.descr, e.updated_at, "
+        "e.archived, e.extra"
     ))
     prefs = [
         {"id": r[0], "name": r[1], "context": r[2] or "",
          "pinned": r[3] == "true",
          "sort_order": int(r[4]) if r[4] else None,
          "descr": r[5] or "", "updated_at": r[6] or "",
-         "archived": r[7] == "true"}
+         "archived": r[7] == "true", "pending": _pref_pending(r[8]),
+         "suggested_by": _extra_get(r[8], "suggested_by") or ""}
         for r in rows
     ]
 
@@ -1861,12 +1880,27 @@ async def api_preferences(request: Request) -> JSONResponse:
     # filtert sie) und duerfen die Kontext-Grenze in der UI nicht verfaelschen.
     def _key(p):
         return (1 if p["archived"] else 0,
+                1 if p["pending"] else 0,
                 0 if p["pinned"] else 1,
                 (0, p["sort_order"]) if p["sort_order"] is not None else (1, 0),
                 p["updated_at"])
 
     prefs.sort(key=_key)
     return JSONResponse(prefs)
+
+
+@mcp.custom_route("/api/preferences/create", methods=["POST"])
+async def api_preferences_create(request: Request) -> JSONResponse:
+    """Bereich anlegen oder Vorschlag freigeben. Nur Web-UI: ein Agent soll einen
+    neuen Bereich nicht selbst freischalten können (ai-rem #239-Sibling)."""
+    body = await request.json()
+    name = (body.get("name") or "").strip()
+    if not name:
+        return JSONResponse({"error": "name required"}, status_code=400)
+    result = await asyncio.to_thread(
+        _preference_create, name,
+        (body.get("wish") or "").strip(), (body.get("context") or "").strip())
+    return JSONResponse({"result": result})
 
 
 @mcp.custom_route("/api/preferences/update", methods=["POST"])
@@ -1897,7 +1931,8 @@ async def api_preferences_delete(request: Request) -> JSONResponse:
 
 @mcp.custom_route("/prefs", methods=["GET"])
 async def prefs_route(request: Request) -> Response:
-    html = _PREFS_HTML.replace("__CTX_LIMIT__", str(CONTEXT_PREF_LIMIT))
+    html = (_PREFS_HTML.replace("__CTX_LIMIT__", str(CONTEXT_PREF_LIMIT))
+            .replace("__PREF_MAX__", str(AI_REM_PREF_MAX)))
     return Response(content=html, media_type="text/html")
 
 
@@ -2824,6 +2859,98 @@ def _apply_import(body: dict, mode: str) -> dict:
     }
 
 
+# ── Preference-Bereiche ──────────────────────────────────────────────────────
+# Ein Bereich ist eine Preference und sammelt ihre Wünsche nummeriert im Text
+# ("Regeln: Git & GitHub (1) … (2) …"). Es gibt kein category-Feld: die aktiven
+# Preferences SIND die Bereiche. Jede von ihnen lädt in jeden Sessionstart, also
+# ist ihre Anzahl die Kostenstelle — neue entstehen nur durch Freigabe in /prefs.
+
+def _extra_get(extra_json: str, key: str):
+    try:
+        return json.loads(extra_json or "{}").get(key)
+    except (json.JSONDecodeError, TypeError):
+        return None
+
+
+def _pref_pending(extra_json: str) -> bool:
+    """True bei einem gemerkten, noch nicht freigegebenen Vorschlag."""
+    return bool(_extra_get(extra_json, "pending"))
+
+
+def _pref_areas() -> dict:
+    """Aktive Bereiche: normalisierter Name → gespeicherter Name.
+
+    Vorgeschlagene und archivierte fehlen — ein Vorschlag ist eine Entscheidung,
+    die noch nicht gefallen hat, ein Archivierter eine, die zurückgenommen wurde."""
+    out = {}
+    for name, extra in _rows(db_exec(
+            "MATCH (e:Entity {type: 'Preference'}) "
+            "WHERE e.archived IS NULL OR e.archived <> 'true' RETURN e.name, e.extra")):
+        if not _pref_pending(extra):
+            out[_name_key(name)] = name
+    return out
+
+
+def _append_wish(descr: str, wish: str) -> str:
+    """Wunsch als nächsten nummerierten Punkt anhängen; bestehende Wünsche bleiben.
+
+    Vorher schrieb das Modell den gesamten Regeltext neu und verlor dabei Wünsche
+    oder kürzte sie zusammen. Anhängen ist der deterministische Weg."""
+    descr = (descr or "").strip()
+    wish = (wish or "").strip().rstrip(".")
+    if not wish:
+        return descr
+    if _name_key(wish) in _name_key(descr):
+        return descr
+    nums = [int(m) for m in re.findall(r"\((\d+)\)", descr)]
+    n = max(nums) + 1 if nums else 1
+    return f"{descr} ({n}) {wish}".strip()
+
+
+def _preference_create(name: str, wish: str = "", context: str = "") -> str:
+    """Regel anlegen oder gemerkten Vorschlag freigeben — ausschließlich aus /prefs.
+
+    Bewusst kein MCP-Tool und kein memory_add-Weg: ein neuer Bereich ist eine
+    Entscheidung des Nutzers, die ein Agent nicht selbst treffen soll."""
+    eid = _id(name)
+    ts = _now()
+    row = _rows(db_exec(
+        "MATCH (e:Entity {id: $id}) RETURN e.descr, e.extra, e.archived, e.owner",
+        {"id": eid}))
+    if row and row[0][2] == "true":
+        return f"⚠ '{name}' ist archiviert — erst in /prefs zurückholen."
+    pending = bool(row) and _pref_pending(row[0][1])
+    if not row and len(_pref_areas()) >= AI_REM_PREF_MAX:
+        return (f"⚠ Bei {AI_REM_PREF_MAX} Bereichen ist Schluss (AI_REM_PREF_MAX). "
+                f"Wunsch an einen bestehenden Bereich anhängen.")
+    try:
+        base_extra = json.loads((row[0][1] if row else "") or "{}")
+    except (json.JSONDecodeError, TypeError):
+        base_extra = {}
+    # Freigabe ist der Moment, in dem der Vorschlag aufhoert einer zu sein.
+    base_extra.pop("pending", None)
+    base_extra.pop("suggested_by", None)
+    ctx = context or base_extra.get("context") or ""
+    if ctx:
+        base_extra["context"] = ctx
+    descr = _append_wish(row[0][0] if row else "", wish)
+    db_exec(
+        """MERGE (e:Entity {id: $id})
+           ON CREATE SET e.name = $name, e.type = 'Preference', e.descr = $descr,
+                         e.extra = $extra, e.context = $ctx, e.pinned = '',
+                         e.owner = $owner, e.created_at = $ts, e.updated_at = $ts
+           ON MATCH  SET e.name = $name, e.descr = $descr, e.extra = $extra,
+                         e.context = $ctx, e.updated_at = $ts""",
+        {"id": eid, "name": name, "descr": descr, "extra": json.dumps(base_extra,
+                                                                      ensure_ascii=False),
+         "ctx": ctx, "owner": (row[0][3] if row else "")
+                    or _current_user() or AI_REM_ADMIN_USER, "ts": ts},
+    )
+    _store_embedding(eid, name, descr)
+    what = "Vorgeschlagene Regel" if pending else "Neue Regel"
+    return f"{what} '{name}' freigegeben." + ("" if wish else " Noch ohne Wunsch.")
+
+
 # ─── tools ──────────────────────────────────────────────────────────────────
 
 
@@ -2901,6 +3028,16 @@ def memory_add(
         type_note = f" (Typ bleibt {cur_type}, '{type}' ignoriert)"
         type = cur_type
 
+    # extra.add_wish: einen Wunsch anhaengen statt den bestehenden Regeltext
+    # umzuschreiben — so bleiben die fruheren Wuesche erhalten, auch wenn das Modell
+    # nur den neuen kennt. Steht vor den Guards: sonst schreibt der Vorschlags-Pfad
+    # einen Bereich ohne den Wunsch, den der Aufrufer gemeint hat.
+    if type == "Preference" and extra:
+        wish = str(extra.get("add_wish") or "").strip()
+        if wish:
+            extra = {k: v for k, v in extra.items() if k != "add_wish"}
+            description = _append_wish((prev[0][1] if existed else "") or "", wish)
+
     # Kollisions-Guard: _id() normalisiert zu [a-z0-9_], Hash-Suffix erst >64 Zeichen.
     # Darunter kollidieren verschiedene Namen ("Tool X"/"tool-x"/"tool_x" → tool_x).
     # Ohne diesen Check würde der MERGE einen fachlich anderen Eintrag still
@@ -2918,21 +3055,42 @@ def memory_add(
                     f"Bitte einen eindeutigeren Namen wählen — verschiedene Namen, die "
                     f"zur selben ID normalisieren, kollidieren.")
 
-    # Duplikat-Guard: Neuanlage einer Preference gegen aktive Preferences per Embedding
-    # prüfen. Schwellwert 0.65 aus Live-Messung kalibriert: echtes Duplikat (Git-Account-
-    # Auswahl vs. GitHub-Account) lag bei 0.747, verwandte legitime Regel (Work-GitHub)
-    # bei 0.521 — 0.65 trennt beide mit Marge. Sanft: Hinweis statt still anlegen — der
-    # Aufrufer kann memory_merge nutzen oder eindeutiger benennen. shortcut: nur semantisch,
-    # keine Fuzzy-Namens-Algorithmen; bei vielen Fehlalarmen Schwellwert erhöhen.
-    if not existed and type == "Preference" and EMBED_ENABLED:
-        try:
-            hits = _semantic_hits(name, context=context or "", limit=1)
-            if hits and hits[0]["type"] == "Preference" and hits[0]["score"] >= 0.65:
-                return (f"⚠ Duplikat-Guard: '{name}' ist semantisch nahe an bestehender "
-                        f"Preference '{hits[0]['name']}' (Score {hits[0]['score']:.2f}). "
-                        f"Per memory_merge falten oder einen eindeutigeren Namen wählen.")
-        except Exception:
-            pass  # Embeddings nicht verfügbar → Guard überspringen
+    # Bereiche sind die Kostenstelle: jede aktive Regel lädt in jeden Sessionstart,
+    # 2026-12-07 standen 9 Bereiche im Graph. Ein neuer Bereich entsteht deshalb nicht
+    # per memory_add — der Wunsch bleibt als Vorschlag liegen und wird in /prefs
+    # freigegeben. Bestehende Bereiche sind offen, Wünsche hängen sich an (add_wish).
+    # Der frühere semantische Duplikat-Guard (Schwellwert 0.65, live kalibriert: echtes
+    # Duplikat 0.747, legitime Schwesterregel 0.521) ist damit ersetzt — Schreibziel ist
+    # nur noch ein exakt bestehender Bereich, ein ähnlicher Name wird Vorschlag.
+    if type == "Preference":
+        areas = _pref_areas()
+        # Ein Vorschlag, der spaeter wieder auftaucht, ist kein neuer Bereich: der Wunsch
+        # haengt sich an ihn, freigegeben wird er dadurch nicht.
+        if _name_key(name) not in areas and not (existed and _pref_pending(prev[0][2])):
+            if existed:
+                return (f"⚠ '{name}' ist archiviert — Bereich erst in /prefs zurückholen, "
+                        f"sonst einen aktiven Bereich wählen.")
+            if len(areas) >= AI_REM_PREF_MAX:
+                return (f"⚠ Bei {AI_REM_PREF_MAX} Bereichen ist Schluss (AI_REM_PREF_MAX). "
+                        f"Weiterer Wunsch an einen bestehenden Bereich: "
+                        f"{', '.join(sorted(areas.values())[:4])} …")
+            db_exec(
+                """MERGE (e:Entity {id: $id})
+                   ON CREATE SET e.name = $name, e.type = 'Preference', e.descr = $descr,
+                                 e.extra = $extra, e.context = $ctx, e.pinned = '',
+                                 e.owner = $owner, e.created_at = $ts, e.updated_at = $ts
+                   ON MATCH  SET e.descr = $descr, e.extra = $extra, e.updated_at = $ts""",
+                {"id": eid, "name": name, "descr": (description or "").strip(),
+                 "extra": json.dumps({"pending": "offen", "suggested_by": _caller_client()},
+                                     ensure_ascii=False),
+                 "ctx": context or "", "owner": _current_user() or AI_REM_ADMIN_USER,
+                 "ts": ts},
+            )
+            return (f"⚠ Neuer Bereich '{name}' nicht angelegt — als Vorschlag gemerkt, "
+                    f"Freigabe in /prefs. Der Wunsch gehört an einen bestehenden Bereich "
+                    f"({len(areas)} gibt es): "
+                    f"memory_add(name='\u003cbestehender Bereich\u003e', type='Preference', "
+                    f"extra={{'add_wish': '…'}})")
 
     cur_descr, cur_extra_raw, cur_ctx, cur_pinned, cur_updated = (
         prev[0][1:6] if existed else ("", "{}", "", "", ""))
@@ -3033,7 +3191,10 @@ def memory_add(
          "descr": eff_descr, "extra": extra_json,
          "ctx": eff_ctx, "pinned": eff_pinned, "owner": owner, "ts": ts},
     )
-    _store_embedding(eid, name, eff_descr)
+    if not _pref_pending(extra_json):
+        # Ein Vorschlag soll kein semantischer Treffer sein: er ist eine Entscheidung,
+        # die noch nicht gefallen ist.
+        _store_embedding(eid, name, eff_descr)
     verb = "Aktualisiert" if existed else "Angelegt"
     pin_marker = " 📌" if eff_pinned == "true" else ""
     msg = f"{verb}: [{type}] {name}{pin_marker}{type_note}"
@@ -4181,10 +4342,13 @@ def memory_get_context(topic: str = "", context: str = "", include_archived: boo
             f"""MATCH (e:Entity {{type: 'Preference'}})
                {_ctx_clause('e', context, where=True)}
                {_archived_clause('e', include_archived, where=not _ctx_clause('e', context))}
-               RETURN e.name, e.descr, e.pinned, e.sort_order, e.updated_at""",
+               RETURN e.name, e.descr, e.pinned, e.sort_order, e.updated_at, e.extra""",
             ctx_param,
         )
     )
+    # Freigegebenes nur: ein Vorschlag ist eine Entscheidung, die noch nicht gefallen
+    # ist, und darf nicht in jeden Sessionstart rutschen.
+    pref_rows = [r[:5] for r in pref_rows if not _pref_pending(r[5])]
     if pref_rows:
         def _pref_sort_key(r):
             pin_key  = 0 if r[2] == "true" else 1
@@ -4196,7 +4360,7 @@ def memory_get_context(topic: str = "", context: str = "", include_archived: boo
 
         pref_rows = sorted(pref_rows, key=_pref_sort_key, reverse=False)[:CONTEXT_PREF_LIMIT]
         lines = [
-            f"- {'📌 ' if r[2] == 'true' else ''}**{r[0]}**: {r[1][:120]}"
+            f"- {'📌 ' if r[2] == 'true' else ''}**{r[0]}**: {r[1][:CONTEXT_PREF_CHARS]}"
             for r in pref_rows
         ]
         sections.append(f"## Routinen & Anweisungen{ctx_label}\n" + "\n".join(lines))
