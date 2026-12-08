@@ -206,6 +206,12 @@ AI_REM_ADMIN_USER = os.getenv("AI_REM_ADMIN_USER", "markus").strip().lower()
 if not _USER_RE.match(AI_REM_ADMIN_USER):
     raise RuntimeError(f"AI_REM_ADMIN_USER ungültig: {AI_REM_ADMIN_USER!r} (erlaubt: a-z 0-9 _ -)")
 PERSONAL_TYPES = ("Task", "Preference")
+# Feste Typliste: memory_add lehnt alles andere ab (Issue/PR/Repository & Co.
+# entstanden sonst frei aus dem Extraktor). HIDDEN_TYPES haben eigene Oberflächen
+# (/prefs, Tasks im Kontext) und erscheinen nicht im Graph.
+ENTITY_TYPES = ("Person", "Project", "Decision", "Problem", "Solution", "Topic", "Tool",
+                "Task", "Preference")
+HIDDEN_TYPES = ("Task", "Preference")
 
 
 def _env_set(name: str, lower: bool = True) -> set:
@@ -1531,7 +1537,8 @@ mcp = FastMCP(
         "Vor Rückfragen immer erst in ai-rem prüfen ob die Info schon da ist.\n\n"
         "## Speichern — proaktiv, ohne Nachfrage\n"
         "memory_add + memory_relate. Vor neuem Eintrag prüfen ob Entity schon existiert — updaten statt duplizieren.\n\n"
-        "Entity-Typen: Person | Project | Task | Tool | Problem | Solution | Decision | Preference | Topic\n"
+        "Entity-Typen (feste Liste, andere lehnt memory_add ab): "
+        "Person | Project | Task | Tool | Problem | Solution | Decision | Preference | Topic\n"
         "- Preference: NUR forcierte Verhaltensregeln ('immer X', 'nie Y', 'erst Z dann W'). "
         "Eine Preference ist ein BEREICH ('Regeln: Git & GitHub') und sammelt ihre Wünsche "
         "nummeriert im Text. Bestehende Bereiche nennt memory_get_context unter 'Routinen & "
@@ -2132,7 +2139,8 @@ async def browse_route(request: Request) -> Response:
     return Response(content=_BROWSE_HTML, media_type="text/html")
 
 
-_GRAPH_HTML = _pkg_text("templates/graph.html")
+_GRAPH_HTML = _pkg_text("templates/graph.html").replace(
+    "__HIDDEN_TYPES__", json.dumps(list(HIDDEN_TYPES)))
 
 
 @mcp.custom_route("/graph", methods=["GET"])
@@ -2975,7 +2983,8 @@ def memory_add(
 ) -> str:
     """Entity im Knowledge Graph anlegen oder aktualisieren.
 
-    type-Werte: Person | Project | Task | Tool | Problem | Solution | Decision | Preference | Topic
+    type-Werte (fest, andere werden abgelehnt):
+        Person | Project | Task | Tool | Problem | Solution | Decision | Preference | Topic
     extra: beliebige JSON-Properties (z.B. {"status": "offen", "priority": "hoch"})
     context: "work" | "private" | "" (global — erscheint in allen Context-Abfragen)
     pinned: True → Preference erscheint immer ganz oben in get_context, unabhängig von updated_at
@@ -3002,6 +3011,10 @@ def memory_add(
     Snapshot in extra.history[] gesichert (neueste vorn, letzte 10). Unsichtbar für
     get_context/search, lesbar beim Voll-Read der Entity.
     """
+    type = {t.lower(): t for t in ENTITY_TYPES}.get((type or "").strip().lower(), type)
+    if type not in ENTITY_TYPES:
+        return (f"⚠ Typ '{type}' gibt es nicht. Erlaubt: {' | '.join(ENTITY_TYPES)}. "
+                f"GitHub-Issues/PRs und Repos nicht als eigene Knoten anlegen.")
     eid = _id(name)
     ts = _now()
 
