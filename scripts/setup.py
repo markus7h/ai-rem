@@ -860,6 +860,23 @@ def build_mykeyvault_mcp(setup_cfg):
                            stdio.get('subdir', 'mcp'), 'mykeyvault-MCP')
 
 
+def mykeyvault_deps_stale(setup_cfg):
+    # True, wenn package-lock.json neuer ist als der installierte Stand in
+    # node_modules: nach einem git pull ohne npm install startet der Build sonst mit
+    # ERR_MODULE_NOT_FOUND (SDK-v2-Umstieg), obwohl dist/index.js existiert.
+    # shortcut: mtime-Vergleich statt Inhalt, reicht weil git pull die Lock-Datei neu schreibt.
+    stdio = ((setup_cfg or {}).get('mcp_register') or {}).get('mykeyvault', {}).get('stdio') or {}
+    if not stdio.get('repo'):
+        return False
+    d = os.path.join(os.path.expanduser(stdio.get('install_dir') or os.path.join('~', 'Code', 'mykeyvault')),
+                     stdio.get('subdir', 'mcp'))
+    lock = os.path.join(d, 'package-lock.json')
+    installed = os.path.join(d, 'node_modules', '.package-lock.json')
+    if not os.path.isfile(lock):
+        return False
+    return not os.path.isfile(installed) or os.path.getmtime(lock) > os.path.getmtime(installed)
+
+
 # ── ai-rem + mykeyvault + tools als stdio-Server in ~/.claude.json ───────────
 # Seit 1.7 ohne Secrets: ai-rem laeuft ueber `ai-rem mcp-proxy` (Token aus dem
 # Keychain), mykeyvault ueber `ai-rem vault-mcp` (Vault-Zugang pro Lauf vom
@@ -2023,12 +2040,18 @@ def update_only(targets):
     migrate_secrets()
     # mykeyvault konfiguriert, aber nie gebaut (oder Build-Ordner weg): sonst bricht
     # `ai-rem vault-mcp` mit "vault_entry fehlt — `ai-rem update` holt ihn nach" ab.
-    # Der Normalfall (Eintrag steht) bleibt ohne git/npm.
+    # Ebenso, wenn package-lock.json neuer ist als node_modules (git pull ohne npm install).
+    # Der Normalfall (Eintrag steht, Abhaengigkeiten aktuell) bleibt ohne git/npm.
     vault_entry = load_client_cfg().get('vault_entry') or ''
     new_vault_entry = None
-    if ((((setup_cfg or {}).get('mcp_register') or {}).get('mykeyvault') or {}).get('stdio')
-            and not os.path.isfile(os.path.expanduser(vault_entry))):
-        print('--- mykeyvault-MCP fehlt — wird gebaut ---')
+    why = ''
+    if (((setup_cfg or {}).get('mcp_register') or {}).get('mykeyvault') or {}).get('stdio'):
+        if not os.path.isfile(os.path.expanduser(vault_entry)):
+            why = 'fehlt'
+        elif mykeyvault_deps_stale(setup_cfg):
+            why = 'Abhaengigkeiten veraltet'
+    if why:
+        print('--- mykeyvault-MCP %s — wird gebaut ---' % why)
         new_vault_entry = build_mykeyvault_mcp(setup_cfg) or None
         vault_entry = new_vault_entry or vault_entry
     if 'claude' in targets:

@@ -393,6 +393,9 @@ ai-rem update           # pull the new files for every installed frontend and up
 ai-rem update --force   # rerun the setup even when every file is current (e.g. a skipped mykeyvault build)
 ```
 
+`ai-rem update` also rebuilds the local mykeyvault MCP when its `mcp/package-lock.json` is
+newer than `mcp/node_modules` (e.g. after a `git pull` without `npm install`).
+
 The Claude session-start hook and the opencode plugin compare the local copies
 against `/manifest` and say so on their own, so you normally learn about it before
 you have to ask. `settings.json` is
