@@ -22,6 +22,19 @@ German).
 - `memory_add` refuses a new Task whose description or `extra` contains a GitHub issue URL;
   the issue stays the single source. Existing tasks can still be updated and closed.
   Prompted by a session that mirrored a freshly created issue as an ai-rem task unasked.
+- Fixed entity type list: `memory_add` rejects any type outside
+  `Person · Project · Task · Tool · Problem · Solution · Decision · Preference · Topic`
+  (case is normalized). Before, the transcript extractor freely created types such as
+  `Issue`, `PR` or `Repository`. Existing nodes and imports are untouched.
+- Graph view: `Task` and `Preference` are always hidden, including from the legend; they
+  have their own views (session context, `/prefs`).
+- Extractor prompt: `Tool` only for re-callable tools (CLI, skill, MCP tool, app), `Project`
+  only for undertakings with a goal, never PRs, issues, files or status messages.
+
+### Fixed
+
+- `test_update_baut_fehlenden_vault_entry` no longer reads the real `~/Code/mykeyvault`
+  checkout and failed locally when its lock file was newer than `node_modules`.
 
 ## [1.22.3] – 2026-12-08
 

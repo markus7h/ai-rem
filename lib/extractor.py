@@ -119,6 +119,7 @@ SYSTEM_PROMPT_BASE = """OUTPUT: JSON nur. Kein Text.
 Leer: {"entities":[],"relations":[]}
 
 SPEICHERN NUR wenn wörtlich im Transcript + (neuer Insight oder Muster). Types: Decision (mit Why+How), Problem→Solution, neue Tools/Infra, Projekte, externe Topic-Pointer.
+Tool NUR fuer wiederaufrufbare Werkzeuge (CLI, Skill, MCP-Tool, App) — nie Dateien, Configs, Notebooks, Repo-Skripte. Project NUR fuer Vorhaben mit Ziel — nie einzelne PRs, Issues, Dateien, Arbeitspakete, Schedules. Statusmeldungen ('PR gemergt', 'Release getaggt') nie ausgeben.
 
 Preference: NIE ausgeben. Verhaltensregeln und Feedback entscheidet der Nutzer, kein Transcript-Lauf — der Agent haengt sie auf Zuruf als Wunsch an einen bestehenden Bereich (memory_add mit extra.add_wish). Fakten, Konfig, Env-Vars, DNS, Entscheidungen, Lösungen, PR-/Issue-Referenzen sind sowieso Decision/Solution/Topic.
 

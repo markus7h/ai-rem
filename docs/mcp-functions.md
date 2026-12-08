@@ -18,7 +18,7 @@ während der Arbeit, Workflow B) und über den **ai-rem Ingest-Hook** am Session
 (Setting `autoMemoryEnabled`) — das ist bewusst **deaktiviert**, damit ai-rem die einzige
 Memory-Senke bleibt.
 
-**Entity-Typen:** `Person · Project · Task · Tool · Problem · Solution · Decision · Preference · Topic`
+**Entity-Typen:** `Person · Project · Task · Tool · Problem · Solution · Decision · Preference · Topic` Die Liste ist **fest**: `memory_add` lehnt jeden anderen Typ ab (Groß/Klein wird normalisiert). `Task` und `Preference` haben eigene Ansichten (Sessionkontext, `/prefs`) und erscheinen nicht im Graph.
 
 **Mehrere Nutzer:** `Task` und `Preference` gehören ihrem Anleger (`owner`) und sind nur für ihn sichtbar; alle anderen Typen sind geteilt. Namen bleiben global eindeutig — Schreibzugriffe auf fremde Einträge werden abgelehnt ([Details](authentication.de.md#mehrere-nutzer)).
 

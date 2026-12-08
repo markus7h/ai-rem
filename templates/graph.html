@@ -113,6 +113,8 @@ function toggleAll(){HIDE.size?HIDE.clear():Object.keys(COL).forEach(t=>HIDE.add
 function setFocus(){FOCUS=$('focus').checked?SEL:null;build();}  // Anker = aktuelle Auswahl
 async function init(){
   G=await (await fetch('/export')).json();
+  const HIDDEN=new Set(__HIDDEN_TYPES__);  // Task/Preference: eigene Oberflächen, nie im Graph
+  G.entities=G.entities.filter(e=>!HIDDEN.has(e.type));
   G.entities.forEach(e=>colorFor(e.type));  // stabile Farben für ALLE Typen (Legende vollständig)
   build();
 }

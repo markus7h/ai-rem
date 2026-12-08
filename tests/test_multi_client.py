@@ -212,7 +212,7 @@ def test_update_baut_fehlenden_vault_entry(setup, monkeypatch, tmp_path, vorhand
         built.parent.mkdir(parents=True, exist_ok=True)
         built.write_text("")
         return str(built)
-    cfg = {"mcp_register": {"mykeyvault": {"stdio": {"repo": "git@x:mkv"}}}}
+    cfg = {"mcp_register": {"mykeyvault": {"stdio": {"repo": "git@x:mkv", "install_dir": str(tmp_path / "mkv")}}}}
     monkeypatch.setattr(setup, "build_mykeyvault_mcp", fake_build)
     monkeypatch.setattr(setup, "load_setup_config", lambda: cfg)
     monkeypatch.setattr(setup, "choose_mcp_endpoint", lambda c: "https://kg.test/mcp")
