@@ -15,6 +15,11 @@ German).
 
 ## [Unreleased]
 
+### Changed
+
+- CI: only the repo admin can merge into `main` (ruleset); Dependabot auto-merge is
+  removed, bumps are merged by hand.
+
 ## [1.22.3] – 2026-12-08
 
 ### Fixed
