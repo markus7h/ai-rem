@@ -106,6 +106,26 @@ def test_extractor_andere_typen_bleiben_erlaubt():
     assert [a["type"] for a in c.adds] == ["Decision"], c.adds
 
 
+
+class _PrefTreffer(_KeinTreffer):
+    """memory_search findet eine bestehende Preference gleichen Namens."""
+
+    def call(self, tool, args):
+        if tool == "memory_search":
+            return "[Preference] **Regeln: Git & GitHub**: nie direkt auf main"
+        return super().call(tool, args)
+
+
+def test_extractor_legt_keine_preference_an_und_ueberschreibt_keine():
+    c = _KeinTreffer()
+    out = upsert_entity(c, {"type": "Preference", "name": "Regel: immer X", "description": "…"})
+    assert out.startswith("[skip]") and "Freigabe" in out
+    c = _PrefTreffer()
+    # Auch unter anderem Typ darf die bestehende Regel nicht ueberschrieben werden.
+    out = upsert_entity(c, {"type": "Topic", "name": "Regeln: Git & GitHub", "description": "…"})
+    assert out.startswith("[skip]") and "Freigabe" in out
+    assert c.adds == []
+
 if __name__ == "__main__":
     for fn in list(globals().values()):
         if callable(fn) and getattr(fn, "__name__", "").startswith("test_"):

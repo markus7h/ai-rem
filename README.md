@@ -99,6 +99,8 @@ Four Claude Code hooks — all deployed by the client setup — keep the graph f
 
 → **[Hooks & automation in detail](docs/hooks-and-automation.md)**
 
+> **Note:** tasks and preferences are created manually only. Installations that ran the extractor before this change usually carry auto-generated tasks and rules: clean them up once (`/memory-cleanup`, the `/tasks` and `/prefs` UI) and merge preferences into a few areas. A sanitized example of such a set, with import instructions for another ai-rem instance, is in [docs/ai-rem-preferences-export-sample.md](docs/ai-rem-preferences-export-sample.md) (German).
+
 ---
 
 ## Requirements
