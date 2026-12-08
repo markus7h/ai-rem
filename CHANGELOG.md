@@ -15,6 +15,11 @@ German).
 
 ## [Unreleased]
 
+### Fixed
+
+- `/graph`: "show unconnected" off now also hides keyword matches without a visible
+  edge; they only stay when nothing else would be shown.
+
 ## [1.22.1] – 2026-12-08
 
 ### Changed

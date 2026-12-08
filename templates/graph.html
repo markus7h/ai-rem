@@ -84,7 +84,8 @@ const PAL=['#388e3c','#1565c0','#c62828','#6a1b9a','#ef6c00','#00838f','#ad1457'
 let G=null, net=null, COL={}, EMAP={}, SEL=null, FOCUS=null, QT=null;
 // Auswahl per BFS, damit das Limit nur am Rand abschneidet und Nachbarn mitkommen:
 // mit Seeds ab den Treffern bis Distanz depth, sonst je Komponente ab dem Knoten mit den meisten Kanten.
-// Ohne showIso fallen Knoten ohne Kante zu einem anderen gezeigten Knoten weg (Seeds bleiben).
+// Ohne showIso fallen Knoten ohne Kante zu einem anderen gezeigten Knoten weg, auch Treffer;
+// nur wenn sonst nichts bliebe, bleiben sie (Suche nach einem Einzelknoten).
 function pick(ents,rels,seeds,depth,limit,showIso){
   const ids=new Set(ents.map(e=>e.id)), byId=new Map(ents.map(e=>[e.id,e])), adj=new Map();
   const link=(a,b)=>{if(!adj.has(a))adj.set(a,[]);adj.get(a).push(b);};
@@ -102,7 +103,7 @@ function pick(ents,rels,seeds,depth,limit,showIso){
     });
   }
   let out=order.slice(0,limit);
-  if(!showIso){const S=new Set(out);out=out.filter(i=>(seeds&&seeds.has(i))||(adj.get(i)||[]).some(j=>S.has(j)));}
+  if(!showIso){const S=new Set(out),c=out.filter(i=>(adj.get(i)||[]).some(j=>S.has(j)));out=c.length?c:out;}
   return {total:order.length,ents:out.map(i=>byId.get(i))};
 }
 const HIDE=new Set();  // ausgeblendete Typen (Tag-Filter via Legende)
