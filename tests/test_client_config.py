@@ -79,7 +79,10 @@ def _scenario() -> None:
     # Web-UI speichert ins Datenverzeichnis (setup-config ist im Container read-only)
     # und schlaegt den setup-config-Block; Cleanup/Embeddings lesen es ohne Neustart.
     want = {"extract": "a", "cleanup": "b", "embed": "c"}
-    assert auth.post("/api/models/config", json={**want, "embed": " "}).status_code == 400
+    assert auth.post("/api/models/config", json={**want, "extract": " "}).status_code == 400
+    # embed darf leer sein (eingebautes Modell ohne EMBED_URL) → Default "embed".
+    assert auth.post("/api/models/config", json={**want, "embed": " "}).status_code == 200
+    assert auth.get("/api/models/config").json()["embed"] == "embed"
     r = auth.post("/api/models/config", json=want)
     assert r.status_code == 200, (r.status_code, r.text)
     assert os.path.isfile(os.path.join(os.environ["BACKUP_DIR"], "models.config.json"))

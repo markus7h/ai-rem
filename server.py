@@ -2036,8 +2036,9 @@ async def api_models_config_post(request: Request) -> JSONResponse:
         "cleanup": (body.get("cleanup") or "").strip(),
         "embed": (body.get("embed") or "").strip(),
     }
-    if not all(m.values()):
-        return JSONResponse({"error": "extract/cleanup/embed required"}, status_code=400)
+    # embed gilt nur mit EMBED_URL; leer faellt in _models_cfg() auf den Default zurueck.
+    if not (m["extract"] and m["cleanup"]):
+        return JSONResponse({"error": "extract/cleanup required"}, status_code=400)
     await asyncio.to_thread(_save_models_cfg, m)
     return JSONResponse({"status": "ok", **m})
 
