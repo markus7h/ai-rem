@@ -15,6 +15,13 @@ German).
 
 ## [Unreleased]
 
+### Fixed
+
+- `ai-rem update` rebuilds the local mykeyvault MCP when `mcp/package-lock.json` is newer
+  than `mcp/node_modules`. Before, an existing `dist/index.js` skipped the build, and after a
+  `git pull` without `npm install` the MCP crashed with `ERR_MODULE_NOT_FOUND`
+  (`@modelcontextprotocol/server`, SDK v2), so clients only saw a closed connection.
+
 ## [1.22.2] – 2026-12-08
 
 ### Fixed

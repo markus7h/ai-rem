@@ -394,7 +394,11 @@ mit jedem Release, das eine davon anfasst:
 ```bash
 ai-rem update --check   # nur berichten, Exit 1 wenn etwas hinterherhinkt
 ai-rem update           # Dateien aller installierten Frontends nachziehen, danach neu starten
+ai-rem update --force   # Setup auch dann erneut laufen lassen, wenn alle Dateien aktuell sind (z. B. übersprungener mykeyvault-Build)
 ```
+
+`ai-rem update` baut den lokalen mykeyvault-MCP außerdem neu, wenn dessen `mcp/package-lock.json`
+neuer ist als `mcp/node_modules` (z. B. nach einem `git pull` ohne `npm install`).
 
 Der Claude-SessionStart-Hook und das opencode-Plugin vergleichen die lokalen Kopien
 gegen `/manifest` und melden den Rückstand von selbst — man erfährt es also normalerweise, bevor man fragen muss. Die
