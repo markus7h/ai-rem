@@ -2959,6 +2959,9 @@ def _preference_create(name: str, wish: str = "", context: str = "") -> str:
 
 
 
+_GH_ISSUE_RE = re.compile(r"github\.com/[^/\s]+/[^/\s]+/issues/\d+", re.I)
+
+
 @mcp.tool()
 def memory_add(
     name: str,
@@ -3058,6 +3061,15 @@ def memory_add(
             return (f"⚠ ID-Kollision: '{eid}' ist bereits von '{prev[0][0]}' belegt. "
                     f"Bitte einen eindeutigeren Namen wählen — verschiedene Namen, die "
                     f"zur selben ID normalisieren, kollidieren.")
+
+    # GitHub-Issue ist die Quelle: ein neuer Task, der nur ein Issue spiegelt, wird
+    # nicht angelegt. 2026-12-08 legte eine Session nach "mach ein Issue draus" ungefragt
+    # zusätzlich einen Task an (Issue-URL in extra). Bestehende Tasks bleiben änderbar.
+    if type == "Task" and not existed and _GH_ISSUE_RE.search(
+            f"{description or ''} {json.dumps(extra or {}, ensure_ascii=False)}"):
+        return (f"⚠ Task '{name}' nicht angelegt — er verweist auf ein GitHub-Issue, und das "
+                f"Issue ist die einzige Quelle. Höchstens eine Decision/Problem/Solution "
+                f"mit Issue-Nr. festhalten.")
 
     # Bereiche sind die Kostenstelle: jede aktive Regel lädt in jeden Sessionstart,
     # 2026-12-07 standen 9 Bereiche im Graph. Ein neuer Bereich entsteht deshalb nicht

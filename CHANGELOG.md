@@ -19,6 +19,9 @@ German).
 
 - CI: only the repo admin can merge into `main` (ruleset); Dependabot auto-merge is
   removed, bumps are merged by hand.
+- `memory_add` refuses a new Task whose description or `extra` contains a GitHub issue URL;
+  the issue stays the single source. Existing tasks can still be updated and closed.
+  Prompted by a session that mirrored a freshly created issue as an ai-rem task unasked.
 
 ## [1.22.3] – 2026-12-08
 
