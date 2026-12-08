@@ -58,6 +58,11 @@ def test_isolated_seed_stays_visible():
     assert _pick(ents, RELS, ["x"], 1, 500, show_iso=False)["ids"] == ["x"]
 
 
+def test_isolated_seed_hidden_when_others_connected():
+    ents = ENTS + [{"id": "x"}]  # Stichwort trifft x (ohne Kante) und a
+    assert _pick(ents, RELS, ["x", "a"], 1, 500, show_iso=False)["ids"] == ["a", "b"]
+    assert "x" in _pick(ents, RELS, ["x", "a"], 1, 500, show_iso=True)["ids"]
+
 def test_limit_does_not_strand_nodes():
     # Regression: Export-Reihenfolge p1,p2,p3,q1,q2,q3 + Limit 3 zeigte früher p1,p2,p3 ohne jede Kante
     ents = [{"id": i} for i in ["p1", "p2", "p3", "q1", "q2", "q3"]]
