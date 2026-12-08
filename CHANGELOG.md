@@ -15,12 +15,14 @@ German).
 
 ## [Unreleased]
 
+## [1.22.1] – 2026-12-08
+
 ### Changed
 
 - The extractor no longer overwrites an existing preference when the model reports it
   under another type. README recommends a one-time cleanup of auto-generated tasks and
   preferences and links a sanitized sample set with import instructions
-  (`docs/ai-rem-preferences-export-sample.md`).
+  (`docs/ai-rem-preferences-export-sample.md`) (#267).
 
 ## [1.22.0] – 2026-12-07
 
@@ -1546,7 +1548,8 @@ the new instance recomputes them.
 - Compose network moved to IPv6 (`fd00:24:9:68::/64`, routed) (#76) and dual-stack
   bind instead of `uvicorn(host=…)`, with `HOST` now defaulting to `::` (#75).
 
-[Unreleased]: https://github.com/markus7h/ai-rem/compare/v1.22.0...HEAD
+[Unreleased]: https://github.com/markus7h/ai-rem/compare/v1.22.1...HEAD
+[1.22.1]: https://github.com/markus7h/ai-rem/compare/v1.22.0...v1.22.1
 [1.22.0]: https://github.com/markus7h/ai-rem/compare/v1.21.0...v1.22.0
 [1.21.0]: https://github.com/markus7h/ai-rem/compare/v1.20.0...v1.21.0
 [1.20.0]: https://github.com/markus7h/ai-rem/compare/v1.19.0...v1.20.0
