@@ -15,12 +15,16 @@ German).
 
 ## [Unreleased]
 
+## [1.22.3] – 2026-12-08
+
 ### Fixed
 
 - `ai-rem update` rebuilds the local mykeyvault MCP when `mcp/package-lock.json` is newer
   than `mcp/node_modules`. Before, an existing `dist/index.js` skipped the build, and after a
   `git pull` without `npm install` the MCP crashed with `ERR_MODULE_NOT_FOUND`
-  (`@modelcontextprotocol/server`, SDK v2), so clients only saw a closed connection.
+  (`@modelcontextprotocol/server`, SDK v2), so clients only saw a closed connection (#279).
+- `/models`: the embeddings field may stay empty; it falls back to the default instead of
+  returning 400. Only extract and cleanup are required (#280).
 
 ## [1.22.2] – 2026-12-08
 
@@ -1568,7 +1572,8 @@ the new instance recomputes them.
 - Compose network moved to IPv6 (`fd00:24:9:68::/64`, routed) (#76) and dual-stack
   bind instead of `uvicorn(host=…)`, with `HOST` now defaulting to `::` (#75).
 
-[Unreleased]: https://github.com/markus7h/ai-rem/compare/v1.22.2...HEAD
+[Unreleased]: https://github.com/markus7h/ai-rem/compare/v1.22.3...HEAD
+[1.22.3]: https://github.com/markus7h/ai-rem/compare/v1.22.2...v1.22.3
 [1.22.2]: https://github.com/markus7h/ai-rem/compare/v1.22.1...v1.22.2
 [1.22.1]: https://github.com/markus7h/ai-rem/compare/v1.22.0...v1.22.1
 [1.22.0]: https://github.com/markus7h/ai-rem/compare/v1.21.0...v1.22.0
