@@ -15,10 +15,18 @@ German).
 
 ## [Unreleased]
 
+## [1.22.2] – 2026-12-08
+
 ### Fixed
 
 - `/graph`: "show unconnected" off now also hides keyword matches without a visible
-  edge; they only stay when nothing else would be shown.
+  edge; they only stay when nothing else would be shown (#274).
+- Restored file modes (644) that #274 accidentally set to executable (#277).
+
+### Changed
+
+- Dependency bumps: `fastmcp` 4.2.6 → 4.2.7 (#275), `ladybug` 0.23.0 → 0.23.1 (#258),
+  `cryptography` 50.0.2 → 51.0.1 (#276).
 
 ## [1.22.1] – 2026-12-08
 
@@ -1553,7 +1561,8 @@ the new instance recomputes them.
 - Compose network moved to IPv6 (`fd00:24:9:68::/64`, routed) (#76) and dual-stack
   bind instead of `uvicorn(host=…)`, with `HOST` now defaulting to `::` (#75).
 
-[Unreleased]: https://github.com/markus7h/ai-rem/compare/v1.22.1...HEAD
+[Unreleased]: https://github.com/markus7h/ai-rem/compare/v1.22.2...HEAD
+[1.22.2]: https://github.com/markus7h/ai-rem/compare/v1.22.1...v1.22.2
 [1.22.1]: https://github.com/markus7h/ai-rem/compare/v1.22.0...v1.22.1
 [1.22.0]: https://github.com/markus7h/ai-rem/compare/v1.21.0...v1.22.0
 [1.21.0]: https://github.com/markus7h/ai-rem/compare/v1.20.0...v1.21.0
