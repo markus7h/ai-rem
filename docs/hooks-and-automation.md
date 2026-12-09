@@ -38,7 +38,7 @@ ai-rem show "<name>"   # full, untruncated description + extra + relations (via 
 ai-rem list --type Decision
 ai-rem ingest --transcript <session.jsonl> [--cwd <dir>] [--dry-run] [--model qwen]
 ai-rem origin --cwd <dir> [--json]
-ai-rem map-dir --dir <dir> --project <Project> [--context work|private]
+ai-rem map-dir --dir <dir> --project <Project> [--context work|intern]
 ```
 
 **Anti-recursion:** transcripts under 500 chars are skipped, `/tmp/ai-rem-ingest.lock` prevents nested runs.
@@ -72,7 +72,7 @@ ai-rem map-dir --dir <dir> --project <Project> [--context work|private]
 Project and context of a session are **derived from the working directory and git**, not guessed by the LLM (`lib/origin.py`, shared by the CLI, the extractor and the SessionStart hook).
 
 **Context**, first match wins:
-1. Remote owner of the repo against the `git_accounts` rules (`[{owner, emails[], context}]` in the [setup-config](configuration.md), served as `context_rules` via `/api/client-config`; defaults `markusth-bi` → work, `markus7h` and `kaiguard` → private).
+1. Remote owner of the repo against the `git_accounts` rules (`[{owner, emails[], context}]` in the [setup-config](configuration.md), served as `context_rules` via `/api/client-config`; defaults `markusth-bi` → work, `markus7h` and `kaiguard` → intern).
 2. The repo's effective `git user.email` against `emails` of a rule (org repos).
 3. A directory mapping stored with `ai-rem map-dir` (`Project` `extra.dirs`).
 4. Otherwise: ask.

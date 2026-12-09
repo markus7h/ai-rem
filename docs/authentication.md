@@ -107,7 +107,7 @@ otherwise the user name.
 - **More admins:** `AI_REM_ADMIN_USERS=anna,ben` makes these users admins with their own
   device token (export, backups, cleanup, approvals at `/pair`). Their Tasks and
   Preferences stay their own, and the log shows the right name.
-- **What the instance does not store** (team setups): `AI_REM_DENY_CONTEXTS=private` rejects
+- **What the instance does not store** (team setups): `AI_REM_DENY_CONTEXTS=intern` rejects
   entries with that context, `AI_REM_DENY_TYPES=Person` whole types, `AI_REM_DENY_SECRETS=1`
   entries with a recognisable secret (`Bearer …`, `token=…` with a digit in the value). This
   applies to `memory_add`, context changes and imports (matches are skipped); every

@@ -96,7 +96,7 @@ def test_preference_create_legt_neuen_bereich_an():
     assert "freigegeben" in out
     extra, descr = _stored("PREA_Angelegt")
     assert "erster Wunsch" in descr and "pending" not in extra
-    assert '"context": "private"' in extra
+    assert '"context": "intern"' in extra
 
 
 def test_preference_create_respektiert_obergrenze(monkeypatch):

@@ -54,7 +54,7 @@ def test_context_values_match_filter_contract():
     server.memory_add("GGlobal", "Topic", description="x")  # ohne context → global
     dump = server._dump_graph()
     assert _entity(dump, "GWork")["context"] == "work"
-    assert _entity(dump, "GPriv")["context"] == "private"
+    assert _entity(dump, "GPriv")["context"] == "intern"
     # JS-Kriterium für '__global': context !== '' filtert raus → global heißt ''
     assert _entity(dump, "GGlobal")["context"] == ""
 

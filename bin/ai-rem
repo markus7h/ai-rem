@@ -1120,7 +1120,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("type")
     s.add_argument("name")
     s.add_argument("--description", "--body", "-d", default="")
-    s.add_argument("--context", "-c", choices=["", "work", "private"], default="")
+    s.add_argument("--context", "-c", choices=["", "work", "intern", "private"], default="")
     s.add_argument("--pinned", action="store_true")
     s.add_argument("--extra", default=None, help="JSON object")
     s.set_defaults(func=cmd_add)
@@ -1129,7 +1129,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("type")
     s.add_argument("name")
     s.add_argument("--description", "--body", "-d", default="")
-    s.add_argument("--context", "-c", choices=["", "work", "private"], default="")
+    s.add_argument("--context", "-c", choices=["", "work", "intern", "private"], default="")
     s.add_argument("--pinned", action="store_true")
     s.add_argument("--extra", default=None, help="JSON object")
     s.set_defaults(func=cmd_upsert)
@@ -1150,17 +1150,17 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("search", help="memory_search")
     s.add_argument("query")
     s.add_argument("--limit", "-n", type=int, default=15)
-    s.add_argument("--context", "-c", choices=["", "work", "private"], default="")
+    s.add_argument("--context", "-c", choices=["", "work", "intern", "private"], default="")
     s.set_defaults(func=cmd_search)
 
     s = sub.add_parser("context", help="memory_get_context")
     s.add_argument("--topic", default="")
-    s.add_argument("--context", "-c", choices=["", "work", "private"], default="")
+    s.add_argument("--context", "-c", choices=["", "work", "intern", "private"], default="")
     s.set_defaults(func=cmd_context)
 
     s = sub.add_parser("list", help="memory_list")
     s.add_argument("--type", default="")
-    s.add_argument("--context", "-c", choices=["", "work", "private"], default="")
+    s.add_argument("--context", "-c", choices=["", "work", "intern", "private"], default="")
     s.set_defaults(func=cmd_list)
 
     s = sub.add_parser("relations", help="memory_get_relations")
@@ -1185,7 +1185,7 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("search-full", help="memory_search_full (ungekuerzte descr)")
     s.add_argument("query")
     s.add_argument("--limit", "-n", type=int, default=15)
-    s.add_argument("--context", "-c", choices=["", "work", "private"], default="")
+    s.add_argument("--context", "-c", choices=["", "work", "intern", "private"], default="")
     s.add_argument("--include-archived", action="store_true")
     s.set_defaults(func=cmd_search_full)
 
@@ -1211,7 +1211,7 @@ def build_parser() -> argparse.ArgumentParser:
 
     s = sub.add_parser("preference-update", help="memory_preference_update")
     s.add_argument("name")
-    s.add_argument("--context", "-c", choices=["", "work", "private"], default=None)
+    s.add_argument("--context", "-c", choices=["", "work", "intern", "private"], default=None)
     g = s.add_mutually_exclusive_group()
     g.add_argument("--pin", dest="pinned", action="store_true", default=None)
     g.add_argument("--unpin", dest="pinned", action="store_false", default=None)
@@ -1233,7 +1233,7 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--deploy-cmd", dest="deploy_cmd", default=None)
     s.add_argument("--skills", default=None, help="JSON-Liste")
     s.add_argument("--rules", default=None, help="JSON-Liste")
-    s.add_argument("--context", "-c", choices=["", "work", "private"], default=None)
+    s.add_argument("--context", "-c", choices=["", "work", "intern", "private"], default=None)
     s.set_defaults(func=cmd_set_project_context)
 
     s = sub.add_parser("link-projects",
@@ -1271,7 +1271,7 @@ def build_parser() -> argparse.ArgumentParser:
     s = sub.add_parser("map-dir", help="Verzeichnis dauerhaft einem Project zuordnen (extra.dirs)")
     s.add_argument("--dir", required=True)
     s.add_argument("--project", required=True)
-    s.add_argument("--context", choices=("work", "private"), default=None)
+    s.add_argument("--context", choices=("work", "intern", "private"), default=None)
     s.set_defaults(func=cmd_map_dir)
 
     s = sub.add_parser("catchup", help="re-ingest md-fallback queue once Ollama is back")

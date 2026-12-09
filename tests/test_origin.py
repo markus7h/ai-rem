@@ -19,7 +19,7 @@ from lib.origin import parse_remote, resolve_origin  # noqa: E402
 
 RULES = [
     {"owner": "markusth-bi", "emails": ["markus@firma.example"], "context": "work"},
-    {"owner": "markus7h", "emails": ["markus@privat.example"], "context": "private"},
+    {"owner": "markus7h", "emails": ["markus@privat.example"], "context": "intern"},
 ]
 NO_ADHOC = {"skip_dirs": [], "tmp_roots": []}
 
@@ -51,7 +51,7 @@ def test_https_remote_owner_regel(tmp_path):
     o = resolve_origin(str(r / "."), RULES, [], **NO_ADHOC)
     assert o["repo"] == "Markus7h/ai-rem"
     assert o["project"] == "ai-rem" and not o["project_exists"]
-    assert o["context"] == "private" and o["source"] == "owner"
+    assert o["context"] == "intern" and o["source"] == "owner"
     assert not o["ask"]
 
 
@@ -115,7 +115,7 @@ def test_verzeichnis_zuordnung_ohne_repo(tmp_path):
     kunde = tmp_path / "Luschendorf"
     (kunde / "Angebote").mkdir(parents=True)
     projects = [{"name": "Luschendorf", "context": "work", "dirs": [str(kunde)]},
-                {"name": "Andere", "context": "private", "dirs": [str(tmp_path)]}]
+                {"name": "Andere", "context": "intern", "dirs": [str(tmp_path)]}]
     o = resolve_origin(str(kunde / "Angebote"), RULES, projects, **NO_ADHOC)
     assert o["project"] == "Luschendorf"  # laengster Praefix gewinnt
     assert o["context"] == "work" and o["source"] == "dirs" and not o["ask"]
@@ -166,10 +166,10 @@ class _Client:
 
 def test_ensure_project_legt_an_und_traegt_repo_nach():
     c = _Client([])
-    o = {"project": "ai-rem", "repo": "markus7h/ai-rem", "context": "private"}
+    o = {"project": "ai-rem", "repo": "markus7h/ai-rem", "context": "intern"}
     origin.ensure_project(c, o)
     tool, args = c.calls[-1]
-    assert tool == "memory_add" and args["type"] == "Project" and args["context"] == "private"
+    assert tool == "memory_add" and args["type"] == "Project" and args["context"] == "intern"
     assert args["extra"]["repos"] == ["markus7h/ai-rem"]
 
     c = _Client([{"name": "AI-REM", "repos": ["x/y"]}])
@@ -206,7 +206,7 @@ def test_cli_origin_json(tmp_path, monkeypatch, capsys):
     args = cli.build_parser().parse_args(["origin", "--cwd", str(r), "--json"])
     args.func(_Client([]), args)
     out = json.loads(capsys.readouterr().out)
-    assert out["project"] == "proj" and out["context"] == "private"
+    assert out["project"] == "proj" and out["context"] == "intern"
 
 
 @pytest.mark.parametrize("fmt", ["claude", "opencode"])

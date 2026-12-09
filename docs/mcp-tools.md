@@ -55,7 +55,7 @@ default — opt in with `include_archived=true`.
 
 Each entity can be tagged with a `context`:
 - `context="work"` — only visible in work sessions
-- `context="private"` — only visible in private sessions
+- `context="intern"` — only visible in internal sessions (`"private"`, the former name, is still accepted and stored as `intern`)
 - no tag — global, appears in all queries
 
 The context is not guessed: auto-extraction and the SessionStart hook derive it (and the project) from the session's working directory and git remote/email — see [Session origin](hooks-and-automation.md#session-origin-cwd--project--context). For manual `memory_add` calls the SessionStart hook tells Claude which `context` to set.

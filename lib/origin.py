@@ -4,7 +4,7 @@ Bisher riet das Extraktions-LLM beides aus dem Transcript-Text — mit dem Ergeb
 dass private Repos als [work] landeten und aus Release-Notizen Pseudo-Projekte
 wurden. cwd, git-Remote und git-Mail sind dagegen eindeutig:
 
-- Kontext: Remote-Owner (markus7h → private, markusth-bi → work) → git user.email
+- Kontext: Remote-Owner (markus7h → intern, markusth-bi → work) → git user.email
   im Repo (Org-Repos wie kaiguard/kaiguard) → gespeicherte Verzeichnis-Zuordnung
   (Project extra.dirs) → leer, dann fragt der SessionStart-Hook einmal nach.
 - Projekt: Project mit extra.repos ∋ owner/name → Project mit extra.dirs-Präfix →
@@ -27,8 +27,8 @@ from urllib.parse import urlparse
 # Fallback, wenn der Server (< 1.10) noch keine context_rules liefert.
 DEFAULT_RULES = [
     {"owner": "markusth-bi", "emails": [], "context": "work"},
-    {"owner": "markus7h", "emails": [], "context": "private"},
-    {"owner": "kaiguard", "emails": [], "context": "private"},
+    {"owner": "markus7h", "emails": [], "context": "intern"},
+    {"owner": "kaiguard", "emails": [], "context": "intern"},
 ]
 GIT_TIMEOUT_S = 3
 

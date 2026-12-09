@@ -266,11 +266,11 @@ def test_session_herkunft_abschnitt(monkeypatch):
         return run
 
     monkeypatch.setattr(sc.subprocess, "run", fake_run(
-        {"project": "ai-rem", "context": "private", "ask": False, "suggestions": []}))
+        {"project": "ai-rem", "context": "intern", "ask": False, "suggestions": []}))
     out = sc.session_origin_section("/w/ai-rem")
     assert seen[0][-4:] == ["origin", "--cwd", "/w/ai-rem", "--json"]
-    assert out.startswith("## Session-Herkunft\nProjekt: ai-rem · Kontext: private")
-    assert "context=private" in out and "TEIL_VON ai-rem" in out
+    assert out.startswith("## Session-Herkunft\nProjekt: ai-rem · Kontext: intern")
+    assert "context=intern" in out and "TEIL_VON ai-rem" in out
     assert "AskUserQuestion" not in out
 
     monkeypatch.setattr(sc.subprocess, "run", fake_run(
@@ -309,7 +309,7 @@ def test_session_herkunft_in_process_ohne_cli(tmp_path, monkeypatch):
 
     class FakeClient:
         def client_config(self):
-            return {"context_rules": [{"owner": "markus7h", "emails": [], "context": "private"}]}
+            return {"context_rules": [{"owner": "markus7h", "emails": [], "context": "intern"}]}
 
         def call(self, tool, args=None):
             assert tool == "memory_project_index"
@@ -324,7 +324,7 @@ def test_session_herkunft_in_process_ohne_cli(tmp_path, monkeypatch):
         raise AssertionError("CLI darf nicht laufen")
     monkeypatch.setattr(sc, "_origin_via_cli", no_cli)
     out = sc.session_origin_section(str(repo))
-    assert out.startswith("## Session-Herkunft\nProjekt: Demo-Projekt · Kontext: private")
+    assert out.startswith("## Session-Herkunft\nProjekt: Demo-Projekt · Kontext: intern")
 
 
 def test_session_herkunft_in_process_fehler_faellt_auf_cli(monkeypatch):
