@@ -167,6 +167,10 @@ Semantic search needs vectors. By default they are computed **inside the contain
 moves that work out of the container and allows the `-slim` image, which ships without
 fastembed and the model (413 MB → 162 MB).
 
+Planned: switching the external model from `bge-m3` to `harrier-oss-v1-270m` (query prefix,
+new threshold, automatic re-embedding), see
+[`docs/superpowers/plans/2026-12-09-embed-harrier.md`](docs/superpowers/plans/2026-12-09-embed-harrier.md) (German).
+
 Either way the search is **hybrid**: substring hits (computed locally) and semantic
 hits are merged by reciprocal-rank fusion — entries corroborated by several signals rank
 first, name matches beat description matches. If the external endpoint is unreachable,
