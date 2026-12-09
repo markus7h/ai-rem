@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ai-rem · Nutzer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="icon" type="image/png" href="/favicon.ico">
+<link rel="icon" type="image/png" media="(prefers-color-scheme: dark)" href="/assets/favicon-dark.png">
+<style>
+:root{--bg:#fafafa;--card:#fff;--border:#ececec;--accent:#388e3c;--ah:#2e7d32;--text:#333;--muted:#666;--ok:#2e7d32;--err:#dd3333;--pin:#808080}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:"Source Sans 3","Source Sans Pro",Arial,sans-serif;letter-spacing:.15pt;font-size:14px;line-height:1.6;margin:0;padding:0}
+.wrap{display:flex;min-height:100vh;gap:24px}
+.sidebar{background:#fff;border-right:1px solid var(--border);padding:20px;min-width:220px;display:flex;flex-direction:column;gap:16px}
+.sidebar-header{font-size:18px;font-weight:700;color:var(--text);padding-bottom:12px;border-bottom:1px solid var(--border);margin-bottom:4px}
+.sidebar-nav{display:flex;flex-direction:column;gap:6px;flex:1}
+.sidebar-nav a{display:flex;align-items:center;gap:10px;padding:10px 14px;border-radius:8px;text-decoration:none;color:var(--text);font-size:13px;font-weight:500;transition:all .15s}
+.sidebar-nav a:hover{background:var(--bg)}
+.sidebar-nav a.active{background:var(--card);color:var(--accent);border-left:3px solid var(--accent)}
+.sidebar-nav a svg{width:18px;height:18px;flex-shrink:0}
+.sidebar-verwalten{border-top:1px solid var(--border);padding-top:16px;margin-top:16px}
+.sidebar-verwalten h4{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:8px}
+.sidebar-verwalten a{font-size:12px}
+.main{flex:1;padding:28px 32px;max-width:1200px}
+h1{font-size:22px;font-weight:700;margin-bottom:12px}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-bottom:28px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:4px}
+.card-label{font-size:13px;font-weight:500;color:var(--muted)}
+.card-value{font-size:32px;font-weight:700;color:var(--text);line-height:1}
+.card-sub{font-size:12px;color:var(--muted)}
+.filter-card{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:18px;margin-bottom:24px;display:flex;flex-direction:column;gap:18px}
+.filter-row{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.filter-row input[type=text]{flex:1;min-width:220px;background:var(--bg);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:8px 12px;font-size:13px}
+.filter-row select{background:var(--bg);border:1px solid var(--border);color:var(--text);border-radius:6px;padding:6px 10px;font-size:13px}
+.btn{background:var(--accent);color:#fff;border:none;border-radius:6px;padding:7px 16px;font-size:13px;font-weight:500;cursor:pointer;transition:background .15s}
+.btn:hover{background:var(--ah)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn-sec{background:transparent;border:1px solid var(--border);color:var(--text)}
+.btn-sec:hover{border-color:var(--muted)}
+.btn-del{background:transparent;border:1px solid var(--err);color:var(--err)}
+.btn-del:hover{background:var(--err);color:#fff}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:10px 12px;border-bottom:1px solid var(--border)}
+td{padding:10px 12px;border-bottom:1px solid var(--border)}
+tr:hover td{background:var(--bg)}
+.tag{display:inline-block;padding:3px 8px;border-radius:12px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.03em}
+.tag-admin{background:#e8f5e9;color:var(--ah)}
+.tag-token{background:var(--bg);color:var(--muted);font-family:monospace}
+.muted{color:var(--muted);font-size:12px}
+.empty{color:var(--muted);font-size:13px;padding:24px 0;text-align:center}
+</style></head>
+<body>
+<div class="wrap">
+<div class="sidebar">
+<div class="sidebar-header"><img src="/assets/logo.png" alt="ai-rem" height="26" style="display:inline-block;vertical-align:middle;margin-right:8px">Nutzer</div>
+<nav class="sidebar-nav">
+<a href="/"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>Übersicht</a>
+<a href="/browse"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>Browse</a>
+<a href="/tasks"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Tasks</a>
+<a href="/graph"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>Graph</a>
+<a href="/prefs"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>Preferences</a>
+<a href="/users" class="active"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Nutzer</a>
+<a href="/cleanup"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>Cleanup</a>
+<a href="/models"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 1v6m0 6v6m11-7h-6m-6 0H1"/></svg>Modelle</a>
+<a href="/logs"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>Logs</a>
+<a href="/install"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Install</a>
+</nav>
+<div class="sidebar-verwalten">
+<h4>Verwalten</h4>
+<nav class="sidebar-nav">
+<a href="/pair"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 7h3a5 5 0 0 1 5 5 5 5 0 0 1-5 5h-3m-6 0H6a5 5 0 0 1-5-5 5 5 0 0 1 5-5h3"/><line x1="8" y1="12" x2="16" y2="12"/></svg>Zugänge koppeln</a>
+<a href="/logout"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>Logout</a>
+</nav>
+</div>
+</div>
+<div class="main">
+<h1>Nutzer und Gerätetokens</h1>
+<div class="cards">
+<div class="card"><div class="card-label">Nutzer</div><div class="card-value" id="card-users">—</div><div class="card-sub">verschiedene Konten</div></div>
+<div class="card"><div class="card-label">Gerätetokens</div><div class="card-value" id="card-tokens">—</div><div class="card-sub">aktiv gekoppelte Geräte</div></div>
+<div class="card"><div class="card-label">Admins</div><div class="card-value" id="card-admins">—</div><div class="card-sub">Zugang mit vollem Recht</div></div>
+</div>
+<div class="filter-card">
+<div class="filter-row">
+<input type="text" id="q" placeholder="Nutzer oder Gerät suchen…" oninput="render()">
+<button class="btn" onclick="load()">Aktualisieren</button>
+</div>
+</div>
+<div class="table-wrap">
+<table><thead><tr><th>Nutzer</th><th>Gerät</th><th>Angelegt</th><th>Zuletzt genutzt</th><th>Token-ID</th><th style="text-align:right">Aktion</th></tr></thead><tbody id="rows"></tbody></table>
+<div class="empty" id="empty" style="display:none">Keine Nutzer gefunden.</div>
+</div>
+</div>
+</div>
+<script>
+let USERS=[];
+async function load(){
+  try{USERS=await (await fetch('/api/users')).json()}catch(e){USERS=[]}
+  render()
+}
+function render(){
+  const q=$('#q').value.toLowerCase();
+  const filtered=USERS.filter(u=>!q||(u.user||'').toLowerCase().includes(q)||(u.device||'').toLowerCase().includes(q));
+  const users=new Set(filtered.map(u=>u.user)).size;
+  const tokens=filtered.filter(u=>!u.admin).length;
+  const admins=filtered.filter(u=>u.admin).length;
+  $('#card-users').textContent=users;
+  $('#card-tokens').textContent=tokens;
+  $('#card-admins').textContent=admins;
+  const tb=$('#rows');
+  $('#empty').style.display=filtered.length?'none':'block';
+  tb.innerHTML=filtered.map(u=>`<tr>
+<td><b>${esc(u.user)}</b>${u.admin?' <span class="tag tag-admin">Admin</span>':''}</td>
+<td>${esc(u.device)||'<span class="muted">—</span>'}</td>
+<td class="muted">${u.created||'—'}</td>
+<td class="muted">${u.last_used||'—'}</td>
+<td>${u.token_id?`<span class="tag tag-token">${u.token_id}</span>`:'<span class="muted">Env-Token</span>'}</td>
+<td style="text-align:right">${u.admin?'<span class="muted">—</span>':`<button class="btn btn-del" onclick="revoke('${u.token_id}','${esc(u.user)}')">Widerrufen</button>`}</td>
+</tr>`).join('');
+}
+async function revoke(id,user){
+  if(!confirm('Token '+id+' widerrufen? Der Zugriff für '+user+' auf dieses Gerät endet sofort.'))return;
+  try{
+    const r=await fetch('/api/users/revoke',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({token_id:id,user:user})});
+    const j=await r.json();
+    if(j.error){alert(j.error)}else{alert(j.result);load()}
+  }catch(e){alert('Fehler: '+e)}
+}
+function $(id){return document.getElementById(id)}
+function esc(s){return (s||'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))}
+load();
+</script>
+</body></html>
