@@ -41,8 +41,8 @@ Memory-Senke bleibt.
 | `memory_delete` | Entity + alle Kanten löschen. |
 | `memory_status` | Kurzstatus: Anzahl Entities und Relationen. |
 | `memory_check_update` | Installierte Version vs. Docker Hub prüfen. |
-| `memory_user_list` | Nutzer und ihre Gerätetokens (nur Admin, via `/api/tool`). |
-| `memory_token_revoke` | Gerätetoken widerrufen: `token_id` (Hash-Präfix) oder `user` (nur Admin, via `/api/tool`). |
+| `memory_user_list` | Nutzer und ihre Gerätetokens (nur Admin, via `/api/tool`). Zeigt auch die Web-UI unter [`/users`](../README.de.md#web-ui). |
+| `memory_token_revoke` | Gerätetoken widerrufen: `token_id` (Hash-Präfix) oder `user` (nur Admin, via `/api/tool`). In der Web-UI per Button auf `/users`. |
 
 ### Workflows
 

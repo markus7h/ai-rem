@@ -15,6 +15,16 @@ German).
 
 ## [Unreleased]
 
+### Added
+
+- **`/users` page (admin only):** all users and their device tokens — count cards,
+  search across user and device, revoke a single token or every token of a user in
+  place. Backed by `GET /api/users` and `POST /api/users/revoke`, guarded like
+  `/logs` through `_ADMIN_ONLY_PATHS`.
+- **Sidebar navigation:** `/prefs`, `/tasks`, `/cleanup`, `/logs` and `/users` share
+  a left sidebar (all areas plus pair/logout under *Verwalten*) instead of the top
+  nav bar.
+
 ## [1.23.0] – 2026-12-09
 
 ### Changed

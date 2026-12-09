@@ -478,7 +478,7 @@ AI_REM_TRUST_LOOPBACK = os.getenv("AI_REM_TRUST_LOOPBACK", "true").strip().lower
 # Ganzer Graph bzw. serverweite Wartung — nur der Admin (Prefix-Match je Segment).
 _ADMIN_ONLY_PATHS = ("/export", "/import", "/api/backup", "/api/restore", "/api/import",
                      "/api/cleanup", "/cleanup", "/logs", "/api/logs", "/browse", "/graph",
-                     "/api/users", "/models", "/api/models")
+                     "/users", "/api/users", "/models", "/api/models")
 
 # ─── Setup-Endpunkt Inhalte ──────────────────────────────────────────────────
 
@@ -2080,6 +2080,55 @@ async def api_models_config_post(request: Request) -> JSONResponse:
         return JSONResponse({"error": "extract/cleanup required"}, status_code=400)
     await asyncio.to_thread(_save_models_cfg, m)
     return JSONResponse({"status": "ok", **m})
+
+
+# ─── Nutzer und Gerätetokens (Web-UI /users, nur Admin) ──────────────────────
+# Die Daten liegen bereits in users.json (_load_users); hier nur als JSON fuer die
+# Oberflaeche, plus Widerruf. Admin-Schutz greift doppelt: _ADMIN_ONLY_PATHS (Prefix)
+# und die explizite _is_admin()-Pruefung, damit /api/users auch ohne Pfad-Register zu
+# /api/tool (memory_user_list/memory_token_revoke) dieselbe Regel hat.
+_USERS_HTML = _pkg_text("templates/users.html")
+
+
+def _users_rows() -> list:
+    """Alle Geraetetokens als Liste, sortiert nach Nutzer, dann Anlagedatum. Der
+    Admin-Token aus dem Env steht nicht in users.json und kommt separat."""
+    rows = [{"user": AI_REM_ADMIN_USER, "device": "Admin-Token (AI_REM_API_TOKEN)",
+             "created": "", "last_used": "", "token_id": "", "admin": True}
+            for _ in ([AI_REM_ADMIN_USER] if AI_REM_ADMIN_USER else [])]
+    for h, e in sorted(_load_users().items(),
+                       key=lambda kv: (kv[1].get("user", ""), kv[1].get("created", ""))):
+        rows.append({"user": e.get("user", ""), "device": e.get("device", ""),
+                     "created": (e.get("created") or "")[:10],
+                     "last_used": (e.get("last_used") or "")[:10],
+                     "token_id": h[:12], "admin": False})
+    return rows
+
+
+@mcp.custom_route("/users", methods=["GET"])
+async def users_page(request: Request) -> Response:
+    return Response(content=_USERS_HTML, media_type="text/html")
+
+
+@mcp.custom_route("/api/users", methods=["GET"])
+async def api_users_get(request: Request) -> JSONResponse:
+    if not _is_admin():
+        return JSONResponse({"error": "Nur der Admin."}, status_code=403)
+    return JSONResponse(_users_rows())
+
+
+@mcp.custom_route("/api/users/revoke", methods=["POST"])
+async def api_users_revoke(request: Request) -> JSONResponse:
+    if not _is_admin():
+        return JSONResponse({"error": "Nur der Admin."}, status_code=403)
+    try:
+        body = await request.json()
+    except Exception:
+        return JSONResponse({"error": "invalid JSON"}, status_code=400)
+    token_id = str(body.get("token_id", "")).strip()
+    user = str(body.get("user", "")).strip()
+    result = await asyncio.to_thread(memory_token_revoke, token_id, user)
+    return JSONResponse({"result": result})
 
 
 @mcp.custom_route("/api/cleanup/now", methods=["POST"])
