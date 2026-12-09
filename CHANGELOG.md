@@ -15,13 +15,22 @@ German).
 
 ## [Unreleased]
 
+## [1.23.0] – 2026-12-09
+
 ### Changed
 
+- **Context `private` is now `intern`:** new value everywhere (CLI, `/prefs` and `/graph`
+  dropdowns, extraction prompt, SessionStart hint, default `git_accounts` rules). The
+  server still accepts `private` as an alias on every write and filter path, in
+  `git_accounts`/`context_rules` and in `AI_REM_DENY_CONTEXTS`, so older clients keep
+  working. A startup migration rewrites stored `private` (column and `extra.context`)
+  to `intern`; it also runs after every import/restore, since old backups still carry
+  `private`. (#270)
 - CI: only the repo admin can merge into `main` (ruleset); Dependabot auto-merge is
-  removed, bumps are merged by hand.
+  removed, bumps are merged by hand. (#283)
 - `memory_add` refuses a new Task whose description or `extra` contains a GitHub issue URL;
   the issue stays the single source. Existing tasks can still be updated and closed.
-  Prompted by a session that mirrored a freshly created issue as an ai-rem task unasked.
+  Prompted by a session that mirrored a freshly created issue as an ai-rem task unasked. (#282)
 - Fixed entity type list: `memory_add` rejects any type outside
   `Person · Project · Task · Tool · Problem · Solution · Decision · Preference · Topic`
   (case is normalized). Before, the transcript extractor freely created types such as
@@ -29,12 +38,12 @@ German).
 - Graph view: `Task` and `Preference` are always hidden, including from the legend; they
   have their own views (session context, `/prefs`).
 - Extractor prompt: `Tool` only for re-callable tools (CLI, skill, MCP tool, app), `Project`
-  only for undertakings with a goal, never PRs, issues, files or status messages.
+  only for undertakings with a goal, never PRs, issues, files or status messages. (#284)
 
 ### Fixed
 
 - `test_update_baut_fehlenden_vault_entry` no longer reads the real `~/Code/mykeyvault`
-  checkout and failed locally when its lock file was newer than `node_modules`.
+  checkout and failed locally when its lock file was newer than `node_modules`. (#284)
 
 ## [1.22.3] – 2026-12-08
 
@@ -100,14 +109,6 @@ German).
 Refs: ai-rem#239 (#271), mykeyvault#23 (#25), mykeyvault#19.
 
 ## [1.21.0] – 2026-12-07
-- **Context `private` is now `intern`:** new value everywhere (CLI, `/prefs` and `/graph`
-  dropdowns, extraction prompt, SessionStart hint, default `git_accounts` rules). The
-  server still accepts `private` as an alias on every write and filter path, in
-  `git_accounts`/`context_rules` and in `AI_REM_DENY_CONTEXTS`, so older clients keep
-  working. A startup migration rewrites stored `private` (column and `extra.context`)
-  to `intern`; it also runs after every import/restore, since old backups still carry
-  `private`.
-
 ### Changed
 
 - **Preferences are areas, approved by you:** one preference is one area holding its wishes as
@@ -1600,7 +1601,8 @@ the new instance recomputes them.
 - Compose network moved to IPv6 (`fd00:24:9:68::/64`, routed) (#76) and dual-stack
   bind instead of `uvicorn(host=…)`, with `HOST` now defaulting to `::` (#75).
 
-[Unreleased]: https://github.com/markus7h/ai-rem/compare/v1.22.3...HEAD
+[Unreleased]: https://github.com/markus7h/ai-rem/compare/v1.23.0...HEAD
+[1.23.0]: https://github.com/markus7h/ai-rem/compare/v1.22.3...v1.23.0
 [1.22.3]: https://github.com/markus7h/ai-rem/compare/v1.22.2...v1.22.3
 [1.22.2]: https://github.com/markus7h/ai-rem/compare/v1.22.1...v1.22.2
 [1.22.1]: https://github.com/markus7h/ai-rem/compare/v1.22.0...v1.22.1
