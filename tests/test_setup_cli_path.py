@@ -5,10 +5,18 @@ import importlib.util
 import pathlib
 import sys
 
+import pytest
+
 _spec = importlib.util.spec_from_file_location(
     "ai_rem_setup", pathlib.Path(__file__).resolve().parent.parent / "scripts" / "setup.py")
 setup = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(setup)
+
+
+@pytest.fixture(autouse=True)
+def _kein_echtes_bin_sh(tmp_path, monkeypatch):
+    """link_cli() schreibt unter Windows <SystemDrive>\\bin\\sh.cmd — nie im echten System."""
+    monkeypatch.setattr(setup, "SH_REDIRECT", str(tmp_path / "_sysdrive" / "bin" / "sh.cmd"))
 
 
 def test_clone_pfade_werden_ersetzt():
@@ -121,3 +129,63 @@ def test_link_cli_ohne_cli_pfad_macht_nichts(tmp_path, monkeypatch):
     monkeypatch.setattr(setup, "SHIM_DIR", str(tmp_path / "bin"))
     setup.link_cli("")
     assert not (tmp_path / "bin").exists()
+
+
+def _windows(tmp_path, monkeypatch, git_sh="C:/Git/bin/sh.exe"):
+    monkeypatch.setattr(setup, "IS_WIN", True)
+    monkeypatch.setattr(setup, "SHIM_DIR", str(tmp_path / "bin"))
+    monkeypatch.setattr(setup, "SH_REDIRECT", str(tmp_path / "root" / "bin" / "sh.cmd"))
+    monkeypatch.setattr(setup, "_git_sh", lambda: git_sh)
+    cli = tmp_path / "share" / "ai-rem" / "bin" / "ai-rem"
+    cli.parent.mkdir(parents=True)
+    cli.write_text("x")
+    return cli
+
+
+def test_windows_plugins_finden_bin_sh(tmp_path, monkeypatch):
+    """Die Plugins starten `/bin/sh -c '… exec "$0" "$@"' ai-rem mcp-proxy`. Claude Code
+    fuehrt das unter Windows ueber cmd.exe aus, und cmd sucht <Laufwerk>:\\bin\\sh —
+    ohne Weiterleitung stirbt der Server sofort (CONNECTION_CLOSED)."""
+    cli = _windows(tmp_path, monkeypatch)
+
+    setup.link_cli(str(cli))
+
+    redirect = (tmp_path / "root" / "bin" / "sh.cmd").read_text()
+    assert setup.SH_REDIRECT_MARK in redirect
+    assert '"C:/Git/bin/sh.exe" %*' in redirect
+    # sh kann ai-rem.cmd nicht per exec starten: daneben ein POSIX-Shim ohne Endung
+    posix = (tmp_path / "bin" / "ai-rem").read_text()
+    assert posix.startswith("#!/bin/sh")
+    assert 'exec "' in posix and "\\" not in posix
+    assert (tmp_path / "bin" / "ai-rem.cmd").exists()
+
+
+def test_windows_fremdes_sh_bleibt_unangetastet(tmp_path, monkeypatch, capsys):
+    cli = _windows(tmp_path, monkeypatch)
+    fremd = tmp_path / "root" / "bin" / "sh.cmd"
+    fremd.parent.mkdir(parents=True)
+    fremd.write_text("@echo off\nanderes-sh %*\n")
+
+    setup.link_cli(str(cli))
+
+    assert fremd.read_text() == "@echo off\nanderes-sh %*\n"
+    assert "nicht angefasst" in capsys.readouterr().out
+
+
+def test_windows_vorhandenes_sh_exe_braucht_keine_weiterleitung(tmp_path, monkeypatch):
+    cli = _windows(tmp_path, monkeypatch)
+    (tmp_path / "root" / "bin").mkdir(parents=True)
+    (tmp_path / "root" / "bin" / "sh.exe").write_text("echtes sh")
+
+    setup.link_cli(str(cli))
+
+    assert not (tmp_path / "root" / "bin" / "sh.cmd").exists()
+
+
+def test_windows_ohne_git_sh_nur_hinweis(tmp_path, monkeypatch, capsys):
+    cli = _windows(tmp_path, monkeypatch, git_sh="")
+
+    setup.link_cli(str(cli))
+
+    assert not (tmp_path / "root" / "bin" / "sh.cmd").exists()
+    assert "Git for Windows" in capsys.readouterr().out

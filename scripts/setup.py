@@ -1091,6 +1091,8 @@ def link_cli(cli_path):
         print('⚠ %s konnte nicht angelegt werden: %s' % (shim, ex))
         return
     print('✓ Befehl: %s' % shim)
+    if IS_WIN:
+        link_posix_launch(cli_path)
 
     paths = [os.path.normcase(os.path.normpath(p))
              for p in os.environ.get('PATH', '').split(os.pathsep) if p]
@@ -1102,6 +1104,83 @@ def link_cli(cli_path):
             print('    echo \'export PATH="$HOME/.local/bin:$PATH"\' >> ~/.bashrc')
         print('  (Auf vielen Systemen zieht ~/.profile das Verzeichnis beim naechsten'
               ' Login automatisch.)')
+
+
+SH_REDIRECT = os.path.join(os.environ.get('SystemDrive', 'C:') + os.sep, 'bin', 'sh.cmd')
+SH_REDIRECT_MARK = 'rem ai-rem: /bin/sh-Weiterleitung'
+
+
+def _git_sh():
+    """sh.exe von Git for Windows: neben cmd/git.exe oder an den Standardorten."""
+    cands = []
+    git = shutil.which('git')
+    if git:
+        cands.append(os.path.join(os.path.dirname(os.path.dirname(os.path.realpath(git))),
+                                  'bin', 'sh.exe'))
+    for var, sub in (('ProgramFiles', 'Git'), ('ProgramW6432', 'Git'),
+                     ('LOCALAPPDATA', os.path.join('Programs', 'Git'))):
+        if os.environ.get(var):
+            cands.append(os.path.join(os.environ[var], sub, 'bin', 'sh.exe'))
+    return next((c for c in cands if os.path.isfile(c)), '')
+
+
+def link_posix_launch(cli_path):
+    """Windows: Plugin-Start `/bin/sh -c '… exec "$0" "$@"' ai-rem …` lauffaehig machen.
+
+    Claude Code startet stdio-Server unter Windows ueber cmd.exe. cmd loest `/bin/sh`
+    als <Laufwerk>:\\bin\\sh auf; das gibt es nicht, der Server stirbt sofort mit
+    "Das System kann den angegebenen Pfad nicht finden" (CONNECTION_CLOSED).
+    Zwei Teile:
+    - <SystemDrive>\\bin\\sh.cmd reicht an das sh von Git for Windows weiter;
+    - ~/.local/bin/ai-rem (ohne Endung) als POSIX-Shim, weil sh die ai-rem.cmd
+      nicht per `exec` starten kann.
+
+    ponytail: cmd loest /bin/sh relativ zum Laufwerk des Arbeitsverzeichnisses auf;
+    Projekte auf einem anderen Laufwerk brauchen dort ebenfalls \\bin\\sh.cmd.
+    Fremde Dateien (eigenes sh.exe/sh.cmd) bleiben unangetastet.
+    """
+    posix = os.path.join(SHIM_DIR, 'ai-rem')
+    try:
+        if not os.path.exists(posix) or _is_own_posix_shim(posix):
+            with open(posix, 'w', encoding='utf-8', newline='\n') as f:
+                f.write('#!/bin/sh\n# ai-rem: POSIX-Shim fuer /bin/sh-gestartete Plugins\n'
+                        'exec "%s" "%s" "$@"\n' % (sys.executable.replace('\\', '/'),
+                                                     cli_path.replace('\\', '/')))
+        else:
+            print('⚠ %s existiert und stammt nicht von ai-rem — nicht angefasst.' % posix)
+    except OSError as ex:
+        print('⚠ %s konnte nicht angelegt werden: %s' % (posix, ex))
+
+    sh_dir = os.path.dirname(SH_REDIRECT)
+    if os.path.exists(os.path.join(sh_dir, 'sh.exe')):
+        return
+    if os.path.exists(SH_REDIRECT):
+        with open(SH_REDIRECT, encoding='utf-8', errors='replace') as f:
+            if SH_REDIRECT_MARK not in f.read():
+                print('⚠ %s existiert und stammt nicht von ai-rem — nicht angefasst.' % SH_REDIRECT)
+                return
+    sh = _git_sh()
+    if not sh:
+        print('⚠ Git for Windows (sh.exe) nicht gefunden — Plugins ai-rem/mykeyvault '
+              'starten unter Windows ohne /bin/sh nicht.')
+        REPORT.append(('/bin/sh', False, 'Git for Windows installieren, dann ai-rem update --force'))
+        return
+    try:
+        os.makedirs(sh_dir, exist_ok=True)
+        with open(SH_REDIRECT, 'w', encoding='ascii', newline='\r\n') as f:
+            f.write('@echo off\n%s\n"%s" %%*\n' % (SH_REDIRECT_MARK, sh))
+    except OSError as ex:
+        print('⚠ %s konnte nicht angelegt werden: %s' % (SH_REDIRECT, ex))
+        return
+    print('✓ /bin/sh fuer Plugins: %s -> %s' % (SH_REDIRECT, sh))
+
+
+def _is_own_posix_shim(path):
+    try:
+        with open(path, encoding='utf-8', errors='replace') as f:
+            return 'ai-rem: POSIX-Shim' in f.read(200)
+    except OSError:
+        return False
 
 
 # ── settings.json: Permissions, Hooks registrieren, alte Hooks entfernen ─────
