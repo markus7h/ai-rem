@@ -163,6 +163,10 @@ Die semantische Suche braucht Vektoren. Standardmäßig entstehen sie **im Conta
 mit `bge-m3`), wandert die Rechenarbeit nach außen und das `-slim`-Image wird nutzbar,
 das ohne fastembed und Modell kommt (413 MB → 162 MB).
 
+Geplant: Wechsel des externen Modells von `bge-m3` auf `harrier-oss-v1-270m` (Präfix für
+Suchanfragen, neue Schwelle, automatisches Neu-Embedding), siehe
+[`docs/superpowers/plans/2026-12-09-embed-harrier.md`](docs/superpowers/plans/2026-12-09-embed-harrier.md).
+
 In beiden Fällen sucht ai-rem **hybrid**: Substring-Treffer (lokal berechnet) und
 semantische Treffer werden per Reciprocal-Rank-Fusion verschmolzen — Einträge, die
 mehrere Signale bestätigen, stehen vorn, Name-Treffer schlagen Beschreibungs-Treffer.
