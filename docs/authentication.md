@@ -125,9 +125,11 @@ otherwise the user name.
   `memory_add` refuses with a hint to pick another name. The same goes for relate, delete,
   archive and merge on another user's entity. The nightly cleanup never merges entries of
   two different users.
-- **Admin only:** `/export`, `/import`, backups/restore, `/cleanup`, `/logs`, `/browse`,
-  `/graph`, `/users`, `memory_purge_archived`, `memory_normalize_task_status` and
-  `memory_link_projects`. `/api/client-config` returns the vault access only to the admin.
+- **Admin only:** `/export`, `/import`, backups/restore, `/cleanup`, `/logs`, `/users`,
+  `memory_purge_archived`, `memory_normalize_task_status` and `memory_link_projects`.
+  `/api/client-config` returns the vault access only to the admin. `/browse` and `/graph`
+  are open to every logged-in user and read `/api/graph`, which hides other users'
+  personal entries (Task, Preference, `personal: true`); the full export stays with the admin.
 - **Managing users:** `ai-rem token list` / `ai-rem token revoke <id>` (or `--user <name>`), `POST /api/tool` with `memory_user_list` (users and
   devices) and `memory_token_revoke` (`token_id` = hash prefix from the list, or `user` =
   all of that user's tokens), or in the Web UI under `/users` (table of all tokens with a

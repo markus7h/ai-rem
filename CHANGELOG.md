@@ -15,6 +15,14 @@ German).
 
 ## [Unreleased]
 
+### Changed
+
+- **`/browse` and `/graph` for every logged-in user:** both pages now read the new
+  `GET /api/graph`, which filters out other users' personal entries (Task,
+  Preference, `personal: true`); shared knowledge and your own entries stay. The
+  full export `/export` remains admin-only, so the OKF link in `/browse` shows for
+  admins only (`admin` flag in `/api/client-config`).
+
 ### Added
 
 - **`/users` page (admin only):** all users and their device tokens — count cards,

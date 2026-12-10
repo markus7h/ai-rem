@@ -112,7 +112,7 @@ function toggleType(t){HIDE.has(t)?HIDE.delete(t):HIDE.add(t);build();}
 function toggleAll(){HIDE.size?HIDE.clear():Object.keys(COL).forEach(t=>HIDE.add(t));build();}  // was ausgeblendet ist → alle an, sonst alle aus
 function setFocus(){FOCUS=$('focus').checked?SEL:null;build();}  // Anker = aktuelle Auswahl
 async function init(){
-  G=await (await fetch('/export')).json();
+  G=await (await fetch('/api/graph')).json();
   const HIDDEN=new Set(__HIDDEN_TYPES__);  // Task/Preference: eigene Oberflächen, nie im Graph
   G.entities=G.entities.filter(e=>!HIDDEN.has(e.type));
   G.entities.forEach(e=>colorFor(e.type));  // stabile Farben für ALLE Typen (Legende vollständig)
