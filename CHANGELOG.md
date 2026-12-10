@@ -15,23 +15,30 @@ German).
 
 ## [Unreleased]
 
+## [1.24.0] – 2026-12-10
+
 ### Changed
 
 - **`/browse` and `/graph` for every logged-in user:** both pages now read the new
   `GET /api/graph`, which filters out other users' personal entries (Task,
   Preference, `personal: true`); shared knowledge and your own entries stay. The
   full export `/export` remains admin-only, so the OKF link in `/browse` shows for
-  admins only (`admin` flag in `/api/client-config`).
-
-### Added
-
+  admins only (`admin` flag in `/api/client-config`). (#293)
 - **`/users` page (admin only):** all users and their device tokens — count cards,
   search across user and device, revoke a single token or every token of a user in
   place. Backed by `GET /api/users` and `POST /api/users/revoke`, guarded like
   `/logs` through `_ADMIN_ONLY_PATHS`.
 - **Sidebar navigation:** `/prefs`, `/tasks`, `/cleanup`, `/logs` and `/users` share
   a left sidebar (all areas plus pair/logout under *Verwalten*) instead of the top
-  nav bar.
+  nav bar. (#292)
+
+### Fixed
+
+- Windows: the `ai-rem` and `mykeyvault` plugins start via `/bin/sh -c …`, which Claude Code
+  runs through `cmd.exe`; `cmd` resolves `/bin/sh` as `<drive>:\bin\sh` and the server
+  died at once (`CONNECTION_CLOSED`). Setup now writes `%SystemDrive%\bin\sh.cmd`
+  (forwarding to Git for Windows' `sh.exe`) plus a POSIX shim `~/.local/bin/ai-rem`, so
+  `exec ai-rem` works from that shell. Existing foreign files are left untouched. (#287)
 
 ## [1.23.0] – 2026-12-09
 
@@ -60,11 +67,6 @@ German).
 
 ### Fixed
 
-- Windows: the `ai-rem` and `mykeyvault` plugins start via `/bin/sh -c …`, which Claude Code
-  runs through `cmd.exe`; `cmd` resolves `/bin/sh` as `<drive>:\bin\sh` and the server
-  died at once (`CONNECTION_CLOSED`). Setup now writes `%SystemDrive%\bin\sh.cmd`
-  (forwarding to Git for Windows' `sh.exe`) plus a POSIX shim `~/.local/bin/ai-rem`, so
-  `exec ai-rem` works from that shell. Existing foreign files are left untouched.
 - `test_update_baut_fehlenden_vault_entry` no longer reads the real `~/Code/mykeyvault`
   checkout and failed locally when its lock file was newer than `node_modules`. (#284)
 
@@ -1624,7 +1626,8 @@ the new instance recomputes them.
 - Compose network moved to IPv6 (`fd00:24:9:68::/64`, routed) (#76) and dual-stack
   bind instead of `uvicorn(host=…)`, with `HOST` now defaulting to `::` (#75).
 
-[Unreleased]: https://github.com/markus7h/ai-rem/compare/v1.23.0...HEAD
+[Unreleased]: https://github.com/markus7h/ai-rem/compare/v1.24.0...HEAD
+[1.24.0]: https://github.com/markus7h/ai-rem/compare/v1.23.0...v1.24.0
 [1.23.0]: https://github.com/markus7h/ai-rem/compare/v1.22.3...v1.23.0
 [1.22.3]: https://github.com/markus7h/ai-rem/compare/v1.22.2...v1.22.3
 [1.22.2]: https://github.com/markus7h/ai-rem/compare/v1.22.1...v1.22.2
