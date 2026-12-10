@@ -446,6 +446,24 @@ def _owner_pred(alias: str) -> str:
     return f"({alias}.owner IS NULL OR {alias}.owner = '' OR {alias}.owner = '{user}')"
 
 
+def _visible_graph() -> dict:
+    """Graph ohne Eintraetze anderer Nutzer — fuer /api/graph (browse/graph-UI).
+    Ein Eintrag ist fremd, wenn sein owner auf einen anderen Nutzer zeigt: owner
+    gesetzt wird er bei Task/Preference immer und bei anderen Typen per
+    personal=True (memory_add:3105). Geteiltes Wissen bleibt sichtbar, Admin sieht
+    alles (vollstaendiger Export = /export)."""
+    g = _dump_graph()
+    user = _current_user()
+    if not user or _is_admin():
+        return g
+    visible = [e for e in g["entities"]
+               if not e["owner"] or e["owner"] == user]
+    ids = {e["id"] for e in visible}
+    g["entities"] = visible
+    g["relations"] = [r for r in g["relations"] if r["from_id"] in ids and r["to_id"] in ids]
+    return g
+
+
 def _foreign_owner(eid: str) -> str:
     """owner der Entity, wenn sie einem ANDEREN Nutzer gehört, sonst ''."""
     user = _current_user()
@@ -477,8 +495,14 @@ AI_REM_TRUST_LOOPBACK = os.getenv("AI_REM_TRUST_LOOPBACK", "true").strip().lower
     not in ("false", "0", "no", "off")
 # Ganzer Graph bzw. serverweite Wartung — nur der Admin (Prefix-Match je Segment).
 _ADMIN_ONLY_PATHS = ("/export", "/import", "/api/backup", "/api/restore", "/api/import",
-                     "/api/cleanup", "/cleanup", "/logs", "/api/logs", "/browse", "/graph",
+                     "/api/cleanup", "/cleanup", "/logs", "/api/logs",
                      "/users", "/api/users", "/models", "/api/models")
+# /browse und /graph (HTML) sind fuer jeden eingeloggten Nutzer offen und ziehen
+# /api/graph — gefiltert auf geteiltes Wissen plus die eigenen personlichen
+# Eintraege (Task, Preference, personal=True anderer Nutzer faellt raus). Der
+# Vollexport /export bleibt Admin-only. "/graph" steht deshalb NICHT in der Liste:
+# der Prefix-Match der Middleware (p + "/") wuerde auch /api/graph treffen.
+# "/api/graph" haengt an seinem eigenen 401 fuer Anonyme.
 
 # ─── Setup-Endpunkt Inhalte ──────────────────────────────────────────────────
 
@@ -2204,6 +2228,16 @@ async def export_route(request: Request) -> JSONResponse:
     return JSONResponse(await asyncio.to_thread(_dump_graph))
 
 
+@mcp.custom_route("/api/graph", methods=["GET"])
+async def api_graph_route(request: Request) -> JSONResponse:
+    """Sichtbarer Graph fuer die Web-UI (/browse, /graph): jeder eingeloggte Nutzer,
+    aber ohne fremde personliche Eintraege (Task, Preference, personal=True).
+    Vollstaendiger Export bleibt Admin-Sache (/export, AdminOnly-Pfad)."""
+    if not _current_user():
+        return JSONResponse({"error": "unauthorized"}, status_code=401)
+    return JSONResponse(await asyncio.to_thread(_visible_graph))
+
+
 @mcp.custom_route("/export/okf", methods=["GET"])
 async def export_okf_route(request: Request) -> Response:
     """OKF-Interop: Graph als Open Knowledge Format Bundle (Markdown + YAML, ZIP)."""
@@ -2447,6 +2481,7 @@ async def client_config_route(request: Request) -> JSONResponse:
         "vault_url": _pair_vault_url(),
         "vault_token": AI_REM_PAIR_VAULT_TOKEN if _is_admin() else "",
         "user": _current_user(),
+        "admin": _is_admin(),
         "context_rules": _context_rules(),
     })
 

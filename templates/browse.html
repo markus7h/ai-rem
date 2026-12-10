@@ -58,7 +58,7 @@ input[type=text]{flex:1;min-width:180px}
 </nav>
 </header>
 <h1>Browse</h1>
-<p class="sub"><span id="cnt">lädt…</span> &nbsp;·&nbsp; <a href="/export/okf">OKF-Bundle ↓</a></p>
+<p class="sub"><span id="cnt">lädt…</span> &nbsp;·&nbsp; <a href="/export/okf" id="okf" style="display:none">OKF-Bundle ↓</a></p>
 <div class="bar">
   <input type="text" id="q" placeholder="Suche in Name &amp; Beschreibung…" oninput="reset()">
   <select id="t" onchange="reset()"><option value="">alle Typen</option></select>
@@ -72,7 +72,9 @@ let ENT=[], NAME={}, OUT={}, INC={};
 const PAGE=20; let shown=PAGE;
 function esc(s){return (s||'').replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));}
 async function init(){
-  const g=await (await fetch('/export')).json();
+  const g=await (await fetch('/api/graph')).json();
+  // OKF-Vollexport ist Admin-Sache (/export/okf) — Link nur fuer Admins zeigen
+  fetch('/api/client-config').then(r=>r.json()).then(c=>{if(c.admin)$('okf').style.display=''}).catch(()=>{});
   ENT=g.entities; ENT.forEach(e=>NAME[e.id]=e.name);
   g.relations.forEach(r=>{
     (OUT[r.from_id]=OUT[r.from_id]||[]).push([r.relation, NAME[r.to_id]||r.to_id]);
