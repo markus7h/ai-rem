@@ -60,6 +60,11 @@ German).
 
 ### Fixed
 
+- Windows: the `ai-rem` and `mykeyvault` plugins start via `/bin/sh -c …`, which Claude Code
+  runs through `cmd.exe`; `cmd` resolves `/bin/sh` as `<drive>:\bin\sh` and the server
+  died at once (`CONNECTION_CLOSED`). Setup now writes `%SystemDrive%\bin\sh.cmd`
+  (forwarding to Git for Windows' `sh.exe`) plus a POSIX shim `~/.local/bin/ai-rem`, so
+  `exec ai-rem` works from that shell. Existing foreign files are left untouched.
 - `test_update_baut_fehlenden_vault_entry` no longer reads the real `~/Code/mykeyvault`
   checkout and failed locally when its lock file was newer than `node_modules`. (#284)
 
