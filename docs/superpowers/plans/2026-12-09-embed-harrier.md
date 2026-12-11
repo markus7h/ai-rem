@@ -1,5 +1,5 @@
 ---
-status: offen
+status: Phase 3 umgesetzt (2026-12-11), Phase 4 offen
 erstellt: 2026-12-09
 ---
 
@@ -9,7 +9,9 @@ Betrifft nur Installationen mit `EMBED_URL` (externer, OpenAI-kompatibler Embedd
 Default ohne `EMBED_URL` (fastembed/MiniLM im Image) bleibt unverändert.
 
 Der Betreiber stellt Harrier über seinen Router als eigenes Modell bereit (in der Referenz-
-Installation die Gruppe `embed-v2`, parallel zur bisherigen `embed` = bge-m3). Leitplan,
+Installation die modellneutrale Gruppe `embedder`, parallel zur bisherigen `embed` = bge-m3;
+frühere Fassungen dieses Plans nannten sie `embed-v2`). Welches Modell hinter der Gruppe
+rechnet, meldet der Router (LiteLLM) in jeder Antwort im Header `x-litellm-model-name`. Leitplan,
 Messwerte und die Modell-Fakten stehen im privaten Repo llm-stack (`EMBED-HARRIER-PLAN.md`).
 Kurzfassung der Messung: auf einem deutschen Dokumentenkorpus fand Harrier-270m das richtige
 Dokument unter den ersten 5 Treffern in 82 % statt 68 % der Fälle, bei 640 statt 1024
@@ -41,10 +43,12 @@ Dimensionen.
 
 ### Phase 1: Code (ein PR)
 
-1. **Modellkennung zu den Vektoren speichern.** Beim Backfill das verwendete Modell
-   (`_models_cfg()["embed"]` bzw. `EMBED_MODEL` in-process, plus Präfixe) persistent ablegen,
-   z. B. in derselben Meta, die schon `context` cacht, oder als Eintrag in einer kleinen
-   Settings-Tabelle. `_embed_reset_on_dim_change` in `_embed_reset_on_model_change` umbauen:
+1. **Modellkennung zu den Vektoren speichern.** Umgesetzt als `kg.db.embed-model.json` neben
+   kg.db (Vektoren sind nicht Teil von Backups, sie leben und sterben mit kg.db). Kennung =
+   Modell + Passagen-Präfix. Modell = Header `x-litellm-model-name` der Antwort; fehlt er
+   (anderer Betreiber, llama-server direkt), der konfigurierte Name (`_models_cfg()["embed"]`,
+   in-process `EMBED_MODEL`). So bleibt der Client bei einem neutralen Gruppennamen und
+   erkennt trotzdem einen Modellwechsel dahinter. Bestand ohne Kennung übernimmt die aktuelle. `_embed_reset_on_dim_change` in `_embed_reset_on_model_change` umbauen:
    Reset, wenn Dimension **oder** gespeicherte Modellkennung abweicht. Reihenfolge wie heute
    beibehalten: erst Probe-Embedding erfolgreich, dann löschen (sonst räumt ein Ausfall des
    Dienstes die Vektoren ab, ohne neue rechnen zu können).
@@ -78,9 +82,10 @@ Nutzer wirklich fragen, gegen die Entities, die sie meinen.
 ### Phase 3: Umschalten (Betrieb)
 
 1. `POST /api/backup/now`, Backup-Datei bestätigen.
-2. Konfiguration: `EMBED_HTTP_MODEL=embed-v2` (oder Wahl in `/models`),
-   `EMBED_QUERY_PREFIX=<Präfix aus Phase 2>`, `EMBED_THRESHOLD=<Wert aus Phase 2>`.
-   `EMBED_PASSAGE_PREFIX` bleibt leer. Der Router-Key muss `embed-v2` erlauben
+2. Konfiguration: `EMBED_HTTP_MODEL=embedder` (oder Wahl in `/models`),
+   `EMBED_QUERY_PREFIX="<Präfix aus Phase 2>"` (in Anführungszeichen, sonst geht das
+   Leerzeichen am Ende verloren), `EMBED_THRESHOLD=<Wert aus Phase 2>`.
+   `EMBED_PASSAGE_PREFIX` bleibt leer. Der Router-Key muss `embedder` erlauben
    (llm-stack Phase 1).
 3. Neustart. Der Backfill erkennt die neue Dimension, verwirft alle Vektoren und rechnet sie neu.
    Beobachten: `embed_pending` in `memory_status` geht auf 0, kg.db-Größe (Rebuild greift ab
@@ -96,22 +101,57 @@ Nutzer wirklich fragen, gegen die Entities, die sie meinen.
 
 ## Rückweg
 
-Konfiguration zurück auf `embed`, Präfix leer, alte Schwelle. Der Dimensionswechsel 640 → 1024
+Konfiguration zurück auf `embed`, Präfix leer, alte Schwelle (`EMBED_HTTP_MODEL`,
+`EMBED_QUERY_PREFIX`, `EMBED_THRESHOLD` aus der `.env` nehmen). Der Dimensionswechsel 640 → 1024
 löst erneut ein komplettes Neu-Embedding aus; alternativ Restore des Backups aus Phase 3.
 
-## Messwerte (Phase 2 befüllen)
+## Messwerte
 
-| Messung | bge-m3 | harrier-270m |
+Kalibriert am 2026-12-11 auf dem eigenen Bestand (rund 2900 aktive Einträge). 40 Paare:
+Einträge zufällig gezogen (Typen Decision/Problem/Solution/Tool/Topic), je eine
+umformulierte Frage von einem **lokalen** LLM erzeugt, Name nicht wörtlich. Paare und
+Skripte liegen außerhalb des Repos. Fremde Paare: je Frage 200 zufällige andere Einträge.
+
+Rein semantisch (Kosinus über alle Einträge):
+
+| Messung | bge-m3 | harrier, ohne Präfix | harrier, Web-Präfix | harrier, Memory-Präfix |
+|---|---|---|---|---|
+| richtige Paare: Kosinus min / median | 0,49 / 0,67 | 0,49 / 0,69 | 0,50 / 0,68 | 0,56 / 0,70 |
+| fremde Paare: p95 / p99 | 0,45 / 0,50 | 0,54 / 0,59 | 0,52 / 0,56 | 0,54 / 0,58 |
+| Treffer Top 1 / Top 5 / Top 10 | 80 / 95 / 100 % | 68 / 75 / 80 % | 75 / 85 / 85 % | 65 / 93 / 95 % |
+
+Drei weitere Präfixe (Wissensdatenbank englisch, deutsch, Memory-Variante) lagen bei Top 5
+zwischen 88 und 90 %. Gewählt: der Memory-Präfix
+`Instruct: Given a question, retrieve memory entries (notes, decisions, solutions, references) that answer it\nQuery: `.
+
+Schwelle: bge-m3 bei 0,50 behält 39 von 40 richtigen Paaren und lässt im Mittel 33
+semantische Kandidaten je Anfrage durch. Harrier mit Memory-Präfix erreicht dasselbe bei
+**0,58** (39 von 40, 36 Kandidaten); 0,56 hätte 73, 0,60 nur 19 Kandidaten.
+
+Abnahme über die echte `memory_search` (hybrid, Rang des gesuchten Eintrags):
+
+| Messung | bge-m3 (0,50) | harrier-270m (0,58, Memory-Präfix) |
 |---|---|---|
-| richtige Paare: Kosinus min / median | | |
-| fremde Paare: p95 | | |
-| gewählte Schwelle | 0,50 | |
-| Treffer unter Top 5 (40 Paare) | | |
-| kg.db vor / nach Neu-Embedding (MB) | | |
+| gewählte Schwelle | 0,50 | 0,58 |
+| Treffer unter Top 1 / 5 / 10 (40 Paare) | 55 / 80 / 90 % | 50 / 82,5 / 87,5 % |
+| kg.db vor / nach Neu-Embedding (MB) | 207,9 | 207,9 |
+| Dauer Neu-Embedding beim Start | | rund 2,5 min |
+
+Die Abnahme lief vorher mit einer lokalen Kopie des Bestands (gleiche Zahlen) und danach
+live. Bewertung: Top 5 knapp besser, Top 1 und Top 10 je ein Paar schlechter; Kriterium
+„Top 5 mindestens so oft wie vorher“ erfüllt. Anders als im Aktenkorpus des Leitplans ist
+Harrier hier rein semantisch nicht besser als bge-m3; die kurzen, stichwortartigen Einträge
+lassen dem Modell wenig Vorsprung. Die Größe von kg.db blieb gleich (die Datenbank nutzt den
+frei gewordenen Platz der alten Spalte).
 
 ## Status
 
-- [ ] Phase 1: Modellkennung, `\n` in Präfixen, Tests, Doku (beide READMEs)
-- [ ] Phase 2: Schwelle und Präfix kalibriert
-- [ ] Phase 3: umgeschaltet, Backfill fertig, Abnahme grün
+- [x] Phase 1: Modellkennung (Header, Fallback Konfig-Name), `\n` in Präfixen, Tests, Doku (beide READMEs)
+- [x] Phase 2: Schwelle 0,58 und Memory-Präfix kalibriert
+- [x] Phase 3: umgeschaltet am 2026-12-11, Backfill fertig (`embed_pending` 0), Abnahme grün
 - [ ] Phase 4: 14 Tage stabil, im Leitplan abgehakt
+
+Offen: Wechselt das Modell hinter der Gruppe im laufenden Betrieb, erkennt das der nächste
+Reconcile (stündlich) und verwirft alle Vektoren; nachgerechnet wird dann eine Portion
+(`EMBED_BACKFILL_PORTION`) je Lauf, komplett erst beim nächsten Neustart. Bis dahin trägt
+die lexikalische Suche. Nach einem Modellwechsel im Router darum ai-rem neu starten.
