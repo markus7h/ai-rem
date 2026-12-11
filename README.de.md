@@ -69,7 +69,7 @@ ai-rem **lädt bedarfsweise** nur den relevanten Subgraph, statt alles über die
 | `/logs` | Server-Log ohne Shell-Zugang: Level-Filter, Substring-Suche, optionales Auto-Refresh alle 5s, Download als Text. Gespeist aus einem In-Memory-Ringpuffer (letzte `AI_REM_LOG_RING` Zeilen, Default 500) — reicht also nur bis zum letzten Container-Neustart. Bearer-Tokens werden maskiert. |
 | `/install` | Client-Setup-Befehle pro Plattform (bash / PowerShell) mit Kopier-Buttons, inkl. Schritt-für-Schritt-SSH-Key-Anleitung — public, fürs Onboarding neuer Maschinen |
 
-Jede Seite zeigt die laufende Server-Version rechts in der Navigation. Die Seiten `/prefs`, `/tasks`, `/cleanup`, `/logs` und `/users` teilen eine Seitenspalte mit allen Bereichen; `/users` ist wie `/logs` nur für den Admin.
+Jede Seite zeigt die laufende Server-Version in der Navigation. Alle Seiten teilen die linke Seitenspalte mit allen Bereichen; `/users` ist wie `/logs` nur für den Admin.
 
 **Interop (OKF).** ai-rem spricht das [Open Knowledge Format](https://cloud.google.com/blog/products/data-analytics/how-the-open-knowledge-format-can-improve-data-sharing/) v0.1: `/export/okf` lädt den ganzen Graph als Markdown+YAML-Bundle (ZIP), `/api/import/okf` liest eines wieder ein. Eigene Exporte tragen `source: ai-rem` (Round-Trip bleibt ungetaggt), Fremd-Einträge werden als `imported` markiert und beim Import für die semantische Suche indexiert.
 
