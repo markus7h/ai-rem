@@ -151,8 +151,8 @@ EMBED_HTTP_MODEL=embed                   # Modellname, der an EMBED_URL geschick
 # AI_REM_LLM_MODEL / CLEANUP_LLM_MODEL / EMBED_HTTP_MODEL — Env gewinnt; an Clients via /api/client-config verteilt.
 EMBED_THRESHOLD=                         # Cosine-Schwelle; leer = Default je Backend (0.45 in-process, 0.50 extern)
 EMBED_MAX_CHARS=2000                     # Text vor dem Embedden kappen (llama.cpp lehnt zu lange Eingaben ab, statt zu kürzen)
-AI_REM_TAG=latest                        # latest (Modell im Image) oder latest-slim (~250 MB kleiner, braucht EMBED_URL)
-EMBED_BACKEND=local                      # Nur beim lokalen Bauen: muss zu AI_REM_TAG passen (local = :latest, external = :latest-slim)
+AI_REM_TAG=latest-slim                   # Default: latest-slim vom Docker Hub (deploy.sh = `compose pull`). Andere Tags sind die manuelle Ausnahme fuer lokale Builds (DEPLOY_BUILD=1)
+EMBED_BACKEND=local                      # Nur beim lokalen Bauen (deploy.sh mit DEPLOY_BUILD=1): muss zum Tag passen (external = -slim)
 MEM_LIMIT=1536m                          # Speicherlimit des Containers; ohne Modell genügen 512m
 ```
 

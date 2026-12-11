@@ -15,6 +15,17 @@ German).
 
 ## [Unreleased]
 
+### Changed
+
+- **deploy.sh pulls from Docker Hub by default:** the deploy now runs
+  `docker compose pull && up -d` and copies only `docker-compose.yml` +
+  `setup-config.json` — no source upload, no remote build. `AI_REM_TAG` in the
+  remote `.env` is the hub tag (`latest-slim` default, CI pushes `latest` and
+  `latest-slim` per release). The local build stayed as the manual exception:
+  `DEPLOY_BUILD=1` scp's the sources and builds under the tag `local-dev-slim`
+  (never a hub tag, so compose can't silently shadow the pulled image).
+  `.env.example`, README (de/en) updated.
+
 ## [1.24.1] – 2026-12-11
 
 ### Changed

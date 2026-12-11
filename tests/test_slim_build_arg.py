@@ -26,10 +26,11 @@ def test_compose_reicht_embed_backend_an_den_build_durch():
 def test_deploy_leitet_backend_aus_dem_tag_ab():
     """Die case-Zuordnung aus deploy.sh selbst ausfuehren, keine Kopie davon."""
     skript = DEPLOY.read_text(encoding="utf-8")
-    start = skript.index('case "${REMOTE_TAG:-latest}"')
+    start = skript.index('case "$REMOTE_TAG"')
     block = skript[start:skript.index("esac", start) + 4]
 
     for tag, erwartet in [("latest-slim", "external"), ("v1.2.3-slim", "external"),
+                          ("local-dev-slim", "external"),
                           ("latest", "local"), ("v1.2.3", "local"), ("", "local")]:
         out = subprocess.run(["bash", "-c", f'REMOTE_TAG="{tag}"\n{block}\necho "$BACKEND"'],
                              capture_output=True, text=True, check=True).stdout.strip()
