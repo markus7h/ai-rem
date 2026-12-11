@@ -153,6 +153,11 @@ services:
       # Cosine-Schwelle der semantischen Treffer. Leer = passender Default je
       # Backend (0.45 in-process, 0.50 fuer bge-m3).
       - EMBED_THRESHOLD=${EMBED_THRESHOLD:-}
+      # Praefixe vor Suchanfrage bzw. gespeichertem Text. Manche Modelle verlangen
+      # sie (harrier: "Instruct: <Aufgabe>\nQuery: " vor Anfragen); "\n" wird beim
+      # Start in einen Zeilenumbruch uebersetzt. Leer = keiner.
+      - EMBED_QUERY_PREFIX=${EMBED_QUERY_PREFIX:-}
+      - EMBED_PASSAGE_PREFIX=${EMBED_PASSAGE_PREFIX:-}
     # Betrieb ~700 MiB (Embedding-Modell ~575 + DB ~32 + Python). WAL wird klein
     # gehalten (LADYBUG_WAL_CHECKPOINT_MB), daher kein 2.4-GiB-Recovery-Peak mehr.
     # Mit EMBED_URL + :latest-slim faellt das Modell weg → 512m reichen.

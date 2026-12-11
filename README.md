@@ -153,6 +153,8 @@ EMBED_HTTP_MODEL=embed                    # Model name sent to EMBED_URL
 # set via setup-config.json "models" block (Web-UI /models) or the Env vars
 # AI_REM_LLM_MODEL / CLEANUP_LLM_MODEL / EMBED_HTTP_MODEL — Env wins; distributed to clients via /api/client-config.
 EMBED_THRESHOLD=                          # Cosine cut-off; empty = per-backend default (0.45 in-process, 0.50 external)
+EMBED_QUERY_PREFIX=                       # Prefix before search queries ("\n" = line break), e.g. for harrier
+EMBED_PASSAGE_PREFIX=                     # Prefix before stored texts; empty for most models
 EMBED_MAX_CHARS=2000                      # Truncate input before embedding (llama.cpp rejects oversized input instead of truncating)
 AI_REM_TAG=latest-slim                    # Default: pull latest-slim from Docker Hub (deploy.sh runs `compose pull`). Other tags are the manual exception for local builds (DEPLOY_BUILD=1)
 EMBED_BACKEND=external                    # Only for manual local builds (deploy.sh with DEPLOY_BUILD=1): must match the tag (external = -slim)
@@ -167,10 +169,6 @@ Semantic search needs vectors. By default they are computed **inside the contain
 moves that work out of the container and allows the `-slim` image, which ships without
 fastembed and the model (413 MB → 162 MB).
 
-Planned: switching the external model from `bge-m3` to `harrier-oss-v1-270m` (query prefix,
-new threshold, automatic re-embedding), see
-[`docs/superpowers/plans/2026-12-09-embed-harrier.md`](docs/superpowers/plans/2026-12-09-embed-harrier.md) (German).
-
 Either way the search is **hybrid**: substring hits (computed locally) and semantic
 hits are merged by reciprocal-rank fusion — entries corroborated by several signals rank
 first, name matches beat description matches. If the external endpoint is unreachable,
@@ -178,9 +176,29 @@ entries are stored without a vector and search keeps working lexically — the b
 fills the gaps once the service is back, at startup, hourly (`EMBED_RECONCILE_SEC`) and
 at the end of the nightly run.
 
-Switching backends changes the vector dimension (384 ↔ 1024), which makes the stored
-vectors meaningless. The server detects that on the next backfill and recomputes **all**
-vectors — no manual migration, and it works in both directions.
+Vectors of two different models are not comparable. ai-rem stores which model produced
+them (`kg.db.embed-model.json` next to the database) and recomputes **all** vectors on
+the next backfill when either the dimension or that model changes, no manual migration,
+in both directions. The model counts as what the endpoint reports in the response header
+`x-litellm-model-name` (LiteLLM router), so a model swap behind a neutral group name is
+caught even at the same dimension; without that header the configured model name counts
+(`EMBED_HTTP_MODEL`, in-process `EMBED_MODEL`).
+
+**Example `harrier-oss-v1-270m`** (640 dimensions, served e.g. by llama.cpp behind a
+router): queries need an instruction, stored texts none.
+
+```bash
+EMBED_HTTP_MODEL=<group or model name>
+EMBED_QUERY_PREFIX="Instruct: Given a question, retrieve memory entries (notes, decisions, solutions, references) that answer it\nQuery: "
+EMBED_THRESHOLD=0.58
+```
+
+Keep the quotes: they protect the trailing space. `\n` becomes a real line break at startup. Cosine scores spread differently than with
+`bge-m3`; 0.58 was calibrated on one real store (paraphrased questions: right hits from
+0.56, about as many semantic candidates per query as `bge-m3` at 0.50); check it against
+your own data. The prefix counts towards `EMBED_MAX_CHARS`, so very long queries are cut
+a little earlier. Plan and measurements:
+[`docs/superpowers/plans/2026-12-09-embed-harrier.md`](docs/superpowers/plans/2026-12-09-embed-harrier.md) (German).
 
 > **Note (memory):** Without `LADYBUG_BUFFER_POOL_SIZE_MB` the database sizes its buffer
 > pool to ~80 % of **host** RAM and ignores the container `mem_limit`. Normal operation on

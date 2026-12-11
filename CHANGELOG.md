@@ -16,6 +16,18 @@ German).
 ## [Unreleased]
 
 ## [1.24.2] – 2026-12-11
+### Added
+
+- **Embedding model change is detected even at the same dimension:** ai-rem stores
+  which model produced the vectors (`kg.db.embed-model.json` next to the database)
+  and re-embeds everything on the next backfill when it changes. The model is taken
+  from the response header `x-litellm-model-name` when the endpoint sends it (LiteLLM),
+  so a swap behind a neutral group name is caught; otherwise the configured model name
+  counts. Existing stores adopt the current model on first run, no re-embed.
+- **`EMBED_QUERY_PREFIX` / `EMBED_PASSAGE_PREFIX` in docker-compose**, with `\n`
+  translated to a real line break (needed for `harrier-oss-v1-270m`'s
+  `Instruct: …\nQuery: ` prefix). README (de/en) and `.env.example` document harrier
+  with a calibrated threshold.
 
 ### Changed
 
