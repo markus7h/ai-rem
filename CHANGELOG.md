@@ -1655,7 +1655,8 @@ the new instance recomputes them.
 - Compose network moved to IPv6 (`fd00:24:9:68::/64`, routed) (#76) and dual-stack
   bind instead of `uvicorn(host=…)`, with `HOST` now defaulting to `::` (#75).
 
-[Unreleased]: https://github.com/markus7h/ai-rem/compare/v1.24.1...HEAD
+[Unreleased]: https://github.com/markus7h/ai-rem/compare/v1.24.2...HEAD
+[1.24.2]: https://github.com/markus7h/ai-rem/compare/v1.24.1...v1.24.2
 [1.24.1]: https://github.com/markus7h/ai-rem/compare/v1.24.0...v1.24.1
 [1.24.0]: https://github.com/markus7h/ai-rem/compare/v1.23.0...v1.24.0
 [1.23.0]: https://github.com/markus7h/ai-rem/compare/v1.22.3...v1.23.0
