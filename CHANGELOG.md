@@ -15,6 +15,13 @@ German).
 
 ## [Unreleased]
 
+### Changed
+
+- **Sidebar everywhere:** `/ui`, `/browse`, `/graph`, `/models` and `/install` used the
+  old top nav bar while `/tasks`, `/prefs`, `/users`, `/cleanup` and `/logs` had the new
+  left sidebar. All ten pages now share the sidebar; the logo in its header stands
+  alone (the wordmark "ai-rem" in the image made the added text a duplicate).
+
 ## [1.24.0] – 2026-12-10
 
 ### Changed
