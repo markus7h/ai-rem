@@ -15,12 +15,14 @@ German).
 
 ## [Unreleased]
 
+## [1.24.1] – 2026-12-11
+
 ### Changed
 
 - **Sidebar everywhere:** `/ui`, `/browse`, `/graph`, `/models` and `/install` used the
   old top nav bar while `/tasks`, `/prefs`, `/users`, `/cleanup` and `/logs` had the new
   left sidebar. All ten pages now share the sidebar; the logo in its header stands
-  alone (the wordmark "ai-rem" in the image made the added text a duplicate).
+  alone (the wordmark "ai-rem" in the image made the added text a duplicate). (#295)
 
 ## [1.24.0] – 2026-12-10
 
@@ -1633,7 +1635,8 @@ the new instance recomputes them.
 - Compose network moved to IPv6 (`fd00:24:9:68::/64`, routed) (#76) and dual-stack
   bind instead of `uvicorn(host=…)`, with `HOST` now defaulting to `::` (#75).
 
-[Unreleased]: https://github.com/markus7h/ai-rem/compare/v1.24.0...HEAD
+[Unreleased]: https://github.com/markus7h/ai-rem/compare/v1.24.1...HEAD
+[1.24.1]: https://github.com/markus7h/ai-rem/compare/v1.24.0...v1.24.1
 [1.24.0]: https://github.com/markus7h/ai-rem/compare/v1.23.0...v1.24.0
 [1.23.0]: https://github.com/markus7h/ai-rem/compare/v1.22.3...v1.23.0
 [1.22.3]: https://github.com/markus7h/ai-rem/compare/v1.22.2...v1.22.3
