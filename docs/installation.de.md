@@ -71,7 +71,10 @@ Was das Ziel schreibt:
 3. `plugin/ai-rem.ts`: exportiert die Session über das SDK und startet `ai-rem ingest`
    detached, 10 Minuten nach dem letzten `session.idle` (nur bei neuen Nachrichten) und
    sofort bei `session.compacted`; bei `session.created` laufen `ai-rem catchup` und einmal
-   pro Prozess `ai-rem update --check` (Toast bei Drift).
+   pro Prozess `ai-rem update --check` (Toast bei Drift). Idle-Compaction wie bei Claude Code:
+   60 Minuten nach dem letzten Turn kompaktiert es die Session, wenn der Kontext mindestens
+   60 % des Modellfensters belegt (`AI_REM_IDLE_COMPACT_MIN`, `AI_REM_IDLE_COMPACT_PCT`; `0`
+   schaltet ab). Der Cache ist dann kalt, die Zusammenfassung spart das Neu-Einlesen.
 4. `command/*.md`: `/setup-ai-rem`, `/memory-cleanup`, `/ai-rem-update`.
 
 **`generic`** — schreibt nichts außerhalb von `~/.config/ai-rem/snippets/`: fertige Blöcke

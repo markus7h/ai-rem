@@ -9,6 +9,12 @@
 //   `ai-rem ingest` ins Gedächtnis extrahieren. Nur wenn seit dem letzten Ingest neue
 //   Nachrichten dazugekommen sind.
 // - session.compacted: sofort exportieren, bevor der Kontext weg ist.
+// - Idle-Compaction (wie Claude Codes idleCompaction): nach AI_REM_IDLE_COMPACT_MIN
+//   (Standard 60) Minuten ohne neuen Turn die Session kompaktieren, wenn der Kontext
+//   mindestens AI_REM_IDLE_COMPACT_PCT (Standard 60) % des Modellfensters belegt.
+//   Der Prompt-Cache ist dann ohnehin kalt; die Zusammenfassung spart das teure
+//   Neu-Einlesen beim naechsten Prompt. Exportiert wird ueber die Compaction-Events.
+//   0 bei einer der Variablen schaltet es ab.
 // - Plugin-Start: installierte smb_automount-Waechter (tools-registry) sofort
 //   anstossen, damit ein haengender/fehlender SMB-Mount nicht erst im naechsten
 //   Intervall repariert wird.
@@ -28,6 +34,12 @@ import { homedir } from "node:os"
 import { join } from "node:path"
 
 const IDLE_MS = 10 * 60 * 1000
+const envNum = (name: string, dflt: number) => {
+  const v = Number(process.env[name])
+  return Number.isFinite(v) && process.env[name] !== "" && process.env[name] !== undefined ? v : dflt
+}
+const COMPACT_MS = envNum("AI_REM_IDLE_COMPACT_MIN", 60) * 60 * 1000
+const COMPACT_PCT = envNum("AI_REM_IDLE_COMPACT_PCT", 60)
 const HOME = homedir()
 const CLI = join(HOME, ".local", "share", "ai-rem", "bin", "ai-rem")
 const OUT_DIR = join(HOME, ".local", "share", "ai-rem", "transcripts")
@@ -116,13 +128,41 @@ function normalize(raw: any[]): Msg[] {
   return out
 }
 
+// Belegter Kontext des letzten abgeschlossenen Assistant-Turns (v1: info.tokens,
+// v2: tokens) — dasselbe Mass, das opencode fuer seine Kontextanzeige nimmt.
+// null: letzter Turn laeuft noch oder es gibt keine Zahlen → nicht kompaktieren.
+// Kein `export`: opencode 1.x ruft jeden Export als Plugin-Funktion auf.
+function lastUsage(raw: any[]): { used: number; providerID: string; modelID: string } | null {
+  for (let i = (raw?.length ?? 0) - 1; i >= 0; i--) {
+    const m = raw[i]
+    const info = m?.info ?? m
+    const role = info?.role ?? info?.type
+    if (role === "user") return null // neuer Prompt wartet/laeuft
+    if (role !== "assistant") continue
+    if (!info?.time?.completed) return null
+    const t = info.tokens
+    if (!t) return null
+    const used = (t.input ?? 0) + (t.output ?? 0) + (t.cache?.read ?? 0) + (t.cache?.write ?? 0)
+    const providerID = info.providerID ?? info.model?.providerID
+    const modelID = info.modelID ?? info.model?.id
+    return used && providerID && modelID ? { used, providerID, modelID } : null
+  }
+  return null
+}
+
 // ── Gemeinsamer Kern ─────────────────────────────────────────────────────────
 
 // cwd: Arbeitsverzeichnis der Instanz — daraus leitet der Extractor Projekt (Repo) und
 // Kontext (git-Remote/-Mail) ab, statt das LLM raten zu lassen (lib/origin.py).
-function createCore(getMessages: (sessionID: string) => Promise<any[]>, cwd: string) {
+// compact: Adapter der API-Generation — prueft Fuellstand und kompaktiert.
+function createCore(
+  getMessages: (sessionID: string) => Promise<any[]>,
+  cwd: string,
+  compact: (sessionID: string) => Promise<void>,
+) {
   kickSmb()
   const timers = new Map<string, ReturnType<typeof setTimeout>>()
+  const compactTimers = new Map<string, ReturnType<typeof setTimeout>>()
   const ingested = new Map<string, number>() // sessionID → Nachrichtenzahl beim letzten Ingest
   const segment = new Map<string, number>() // sessionID → Compaction-Zaehler (eigene Datei je Abschnitt)
   const children = new Set<string>() // Subagent-Sessions — nie ingesten
@@ -174,6 +214,15 @@ function createCore(getMessages: (sessionID: string) => Promise<any[]>, cwd: str
       if (children.has(sessionID)) return
       clearTimeout(timers.get(sessionID))
       timers.set(sessionID, setTimeout(() => void ingest(sessionID), IDLE_MS))
+      clearTimeout(compactTimers.get(sessionID))
+      if (COMPACT_MS > 0 && COMPACT_PCT > 0) {
+        const t = setTimeout(() => {
+          compactTimers.delete(sessionID)
+          void compact(sessionID).catch(() => {})
+        }, COMPACT_MS)
+        ;(t as any).unref?.() // opencode-Prozess darf deswegen nicht weiterlaufen
+        compactTimers.set(sessionID, t)
+      }
     },
     compaction: async (sessionID: string, rotate: boolean) => {
       if (!children.has(sessionID)) await ingest(sessionID, rotate)
@@ -181,6 +230,7 @@ function createCore(getMessages: (sessionID: string) => Promise<any[]>, cwd: str
     // Beenden vor Ablauf des Timers: letzten Stand noch exportieren statt verwerfen.
     // Best effort — opencode wartet nicht zwingend; was fehlt, holt `catchup` nicht nach.
     dispose(): void {
+      for (const t of compactTimers.values()) clearTimeout(t)
       for (const sid of [...timers.keys()]) void ingest(sid)
     },
   }
@@ -199,7 +249,15 @@ const V2_IDLE = new Set([
 async function setup(ctx: any): Promise<() => void> {
   // v2: ctx.location.directory (2.0.26 geprueft); defensiv mit Fallbacks.
   const cwd: string = ctx?.location?.directory ?? ctx?.directory ?? ctx?.worktree ?? process.cwd()
-  const core = createCore(async (sessionID) => (await ctx.session.context({ sessionID })) ?? [], cwd)
+  const messages = async (sessionID: string) => (await ctx.session.context({ sessionID })) ?? []
+  const core = createCore(messages, cwd, async (sessionID) => {
+    const u = lastUsage(await messages(sessionID))
+    if (!u) return
+    const list = await ctx.model.list()
+    const models: any[] = Array.isArray(list) ? list : (list?.data ?? [])
+    const limit = models.find((m) => m?.id === u.modelID && m?.providerID === u.providerID)?.limit?.context
+    if (limit && u.used >= (limit * COMPACT_PCT) / 100) await ctx.session.compact({ sessionID })
+  })
   const controller = new AbortController()
 
   // v2 hat keine Toast-API fuer Plugins: Hinweis nur ins Log.
@@ -244,10 +302,16 @@ async function setup(ctx: any): Promise<() => void> {
 // ── opencode 1.x ─────────────────────────────────────────────────────────────
 
 async function server({ client, directory, worktree }: { client: any; directory?: string; worktree?: string }) {
-  const core = createCore(
-    async (sessionID) => (await client.session.messages({ path: { id: sessionID } }))?.data ?? [],
-    directory ?? worktree ?? process.cwd(),
-  )
+  const messages = async (sessionID: string) =>
+    (await client.session.messages({ path: { id: sessionID } }))?.data ?? []
+  const core = createCore(messages, directory ?? worktree ?? process.cwd(), async (sessionID) => {
+    const u = lastUsage(await messages(sessionID))
+    if (!u) return
+    const providers: any[] = (await client.provider.list())?.data?.all ?? []
+    const limit = providers.find((p) => p?.id === u.providerID)?.models?.[u.modelID]?.limit?.context
+    if (limit && u.used >= (limit * COMPACT_PCT) / 100)
+      await client.session.summarize({ path: { id: sessionID }, body: { providerID: u.providerID, modelID: u.modelID } })
+  })
   const notify = async (message: string) => {
     await client.tui?.showToast?.({ body: { message, variant: "warning" } }).catch?.(() => {})
   }

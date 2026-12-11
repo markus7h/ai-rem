@@ -82,6 +82,7 @@ Jede Seite zeigt die laufende Server-Version in der Navigation. Alle Seiten teil
 | MCP-Tools + Server-Instruktionen | ✓ | ✓ | ✓ |
 | Kontext beim Sitzungsstart | SessionStart-Hook | `AGENTS.md`-Pointer | `AGENTS.md`/`GEMINI.md`-Pointer (Snippet) |
 | Auto-Memory aus Transcripts | `PreCompact`/`SessionEnd`-Hook | Plugin (`session.idle`/`session.compacted`) | — |
+| Idle-Compaction (nach 1 h ohne Turn) | eingebaut (`idleCompaction`) | Plugin, ab 60 % Kontext | — |
 | Slash-Commands | ✓ | ✓ (ohne `/migrate-claude-md`) | — |
 | Eingerichtet von | `ai-rem install --client claude` | `ai-rem install --client opencode` | `ai-rem install --client generic` (nur Snippets) |
 

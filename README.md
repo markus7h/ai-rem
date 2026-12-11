@@ -81,6 +81,7 @@ Every page shows the running server version in the navigation. All pages share t
 | MCP tools + server instructions | ✓ | ✓ | ✓ |
 | Context at session start | SessionStart hook | `AGENTS.md` pointer | `AGENTS.md`/`GEMINI.md` pointer (snippet) |
 | Auto-memory from transcripts | `PreCompact`/`SessionEnd` hook | plugin (`session.idle`/`session.compacted`) | — |
+| Idle compaction (after 1 h without a turn) | built in (`idleCompaction`) | plugin, from 60 % context | — |
 | Slash commands | ✓ | ✓ (without `/migrate-claude-md`) | — |
 | Set up by | `ai-rem install --client claude` | `ai-rem install --client opencode` | `ai-rem install --client generic` (writes snippets only) |
 

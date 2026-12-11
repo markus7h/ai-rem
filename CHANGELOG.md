@@ -15,6 +15,14 @@ German).
 
 ## [Unreleased]
 
+### Added
+
+- opencode plugin: idle compaction like Claude Code's `idleCompaction`. 60 minutes after the
+  last turn the session is compacted if its context fills at least 60 % of the model window;
+  `AI_REM_IDLE_COMPACT_MIN` / `AI_REM_IDLE_COMPACT_PCT` change it, `0` turns it off. Works on
+  opencode 1.x (`session.summarize`) and 2.x (`ctx.session.compact`); the export to ai-rem
+  runs through the existing compaction events.
+
 ## [1.24.1] – 2026-12-11
 
 ### Changed
