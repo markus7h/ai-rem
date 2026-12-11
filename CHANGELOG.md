@@ -15,9 +15,18 @@ German).
 
 ## [Unreleased]
 
+## [1.24.2] – 2026-12-11
+
 ### Changed
 
-- **deploy.sh pulls from Docker Hub by default:** the deploy now runs
+- **Layout: sidebar left, scrolling inside the page (#299):** `body` no longer centers the
+  pages with `max-width` + `margin:0 auto` — the sidebar sits flush at the left edge
+  on all ten pages and the gap to the content comes from the content's own padding.
+  `.wrap` is `height:100vh` with `overflow-y:auto` on `.main` and `.sidebar`, so
+  scrollbars appear inside those frames instead of one for the whole page. Toasts
+  (`position:fixed`) and the sticky filter bars are unaffected.
+
+- **deploy.sh pulls from Docker Hub by default (#298):** the deploy now runs
   `docker compose pull && up -d` and copies only `docker-compose.yml` +
   `setup-config.json` — no source upload, no remote build. `AI_REM_TAG` in the
   remote `.env` is the hub tag (`latest-slim` default, CI pushes `latest` and
@@ -1646,7 +1655,8 @@ the new instance recomputes them.
 - Compose network moved to IPv6 (`fd00:24:9:68::/64`, routed) (#76) and dual-stack
   bind instead of `uvicorn(host=…)`, with `HOST` now defaulting to `::` (#75).
 
-[Unreleased]: https://github.com/markus7h/ai-rem/compare/v1.24.1...HEAD
+[Unreleased]: https://github.com/markus7h/ai-rem/compare/v1.24.2...HEAD
+[1.24.2]: https://github.com/markus7h/ai-rem/compare/v1.24.1...v1.24.2
 [1.24.1]: https://github.com/markus7h/ai-rem/compare/v1.24.0...v1.24.1
 [1.24.0]: https://github.com/markus7h/ai-rem/compare/v1.23.0...v1.24.0
 [1.23.0]: https://github.com/markus7h/ai-rem/compare/v1.22.3...v1.23.0
