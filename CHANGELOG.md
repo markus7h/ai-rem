@@ -15,7 +15,6 @@ German).
 
 ## [Unreleased]
 
-## [1.24.2] – 2026-12-11
 ### Added
 
 - **Embedding model change is detected even at the same dimension:** ai-rem stores
@@ -28,6 +27,8 @@ German).
   translated to a real line break (needed for `harrier-oss-v1-270m`'s
   `Instruct: …\nQuery: ` prefix). README (de/en) and `.env.example` document harrier
   with a calibrated threshold.
+
+## [1.24.2] – 2026-12-11
 
 ### Changed
 
