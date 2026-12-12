@@ -32,6 +32,21 @@ German).
 
 ### Changed
 
+- **Layout: sidebar flush left, scrollbars inside the frames (#299):** `body` no
+  longer centers pages with `max-width` + `margin:0 auto`; `.wrap` is `height:100vh`
+  with `overflow-y:auto` on `.main` and `.sidebar`. Toasts (`position:fixed`) and
+  the sticky filter bars are unaffected.
+
+- **deploy.sh pulls from Docker Hub by default (#298):** the deploy now runs
+  `docker compose pull && up -d` and copies only `docker-compose.yml` +
+  `setup-config.json` — no source upload, no remote build. `AI_REM_TAG` in the
+  remote `.env` is the hub tag (`latest-slim` default, CI pushes `latest` and
+  `latest-slim` per release). The local build stayed as the manual exception:
+  `DEPLOY_BUILD=1` scp's the sources and builds under the tag `local-dev-slim`
+  (never a hub tag, so compose can't silently shadow the pulled image).
+  `.env.example`, README (de/en) updated.
+  (#298)
+
 - **Layout: content frame uses the full viewport width (#301):** `.main` kept
   `max-width:1200px` from #299, so on a wide window the content stopped mid-screen
   while the sidebar ran to the edge. The frame now fills the space right of the
