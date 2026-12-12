@@ -69,6 +69,59 @@ def _scenario_dim_change() -> None:
     print("OK")
 
 
+def _scenario_model_change() -> None:
+    """Modellwechsel bei GLEICHER Dimension: der Router nennt im Header ein anderes
+    Modell → alle Vektoren neu. Ohne die gespeicherte Kennung mischte das still."""
+    server = _boot()
+    for i in range(4):
+        server.memory_add(f"Ent{i}", "Task", description=f"Beschreibung {i}")
+    server.EMBED_ENABLED = True
+    server.EMBED_URL = "http://embed.test/v1/embeddings"
+    server._checkpoint_wal = lambda force=False: True
+    served = {"model": "openai/modell-a"}
+    calls = []
+
+    def fake(texts, prefix):
+        # wie _embed_http: der Header der Antwort landet in _embed_served_model
+        server._embed_served_model = served["model"]
+        calls.append(len(texts))
+        return [[0.1, 0.2, 0.3] for _ in texts]
+
+    server._embed_texts = fake
+    server._embed_backfill()
+    assert server._embed_ident_load()["model"] == "openai/modell-a"
+
+    # gleicher Gruppenname, gleiche Dimension, anderes Modell dahinter
+    served["model"] = "openai/modell-b"
+    calls.clear()
+    server._embed_backfill()
+    assert sum(calls) >= 4 + 1, f"nicht neu gerechnet: {calls}"
+    assert server._embed_ident_load()["model"] == "openai/modell-b"
+
+    # gleiches Modell → nur die Probe
+    calls.clear()
+    server._embed_backfill()
+    assert calls == [1], f"rechnet ohne Wechsel neu: {calls}"
+
+    # Endpoint ohne Header: der konfigurierte Name ist die Kennung. Wer den Namen
+    # wechselt, bekommt neue Vektoren.
+    served["model"] = ""
+    server._models_cfg = lambda: {"embed": "mein-modell"}
+    calls.clear()
+    server._embed_backfill()
+    assert sum(calls) >= 4 + 1, f"Fallback auf Konfig-Namen greift nicht: {calls}"
+    assert server._embed_ident_load()["model"] == "mein-modell"
+
+    # Bestand ohne Kennung (Upgrade): uebernehmen, nicht neu rechnen
+    os.remove(server._EMBED_IDENT_FILE)
+    calls.clear()
+    server._embed_backfill()
+    assert calls == [1], f"Upgrade rechnet unnoetig neu: {calls}"
+    assert server._embed_ident_load()["model"] == "mein-modell"
+
+    print("OK")
+
+
 def _scenario_fail_soft() -> None:
     """Backend down: kein Crash, kein Datenverlust — und der Reset loescht NICHTS."""
     server = _boot()
@@ -116,6 +169,10 @@ def _run(scenario: str) -> None:
 
 def test_backend_wechsel_rechnet_alle_vektoren_neu():
     _run("dim_change")
+
+
+def test_modellwechsel_gleicher_dimension_rechnet_neu():
+    _run("model_change")
 
 
 def test_backend_ausfall_ist_fail_soft():
@@ -213,6 +270,47 @@ def test_embed_http_meldet_serverantwort_im_fehler():
         urllib.request.urlopen = orig
 
 
+def test_embed_http_merkt_echtes_modell_aus_header():
+    """Der Client schickt nur den Gruppennamen; welches Modell gerechnet hat, sagt
+    der Router im Header. Fehlt der Header, bleibt die Kennung leer."""
+    for headers, erwartet in (({"x-litellm-model-name": "openai/harrier-270m"},
+                               "openai/harrier-270m"), ({}, "")):
+        class _Resp:
+            def read(self):
+                return json.dumps({"data": [{"index": 0, "embedding": [0.1]}]}).encode()
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *a):
+                return False
+        _Resp.headers = headers
+        ns = _load_embed_funcs(_embed_served_model="alt")
+        import urllib.request
+        orig, urllib.request.urlopen = urllib.request.urlopen, lambda *a, **k: _Resp()
+        try:
+            ns["_embed_http"](["x"])
+        finally:
+            urllib.request.urlopen = orig
+        assert ns["_embed_served_model"] == erwartet
+
+
+def test_praefix_mit_zeilenumbruch_aus_env():
+    """Harrier verlangt "Instruct: ...\nQuery: " mit echtem Umbruch; aus .env kommt
+    "\\n" als zwei Zeichen an."""
+    roh = r"Instruct: Given a question, retrieve memory entries that answer it\nQuery: "
+    r = subprocess.run(
+        [sys.executable, "-c", "import os,sys,re;src=open(sys.argv[1]).read();"
+         "line=re.search(r'^EMBED_QUERY_PREFIX = .*$', src, re.M).group(0);"
+         "ns={'os':os};exec(line,ns);print(repr(ns['EMBED_QUERY_PREFIX']))",
+         os.path.join(ROOT, "server.py")],
+        capture_output=True, text=True, env={**os.environ, "EMBED_QUERY_PREFIX": roh})
+    assert r.returncode == 0, r.stderr
+    wert = eval(r.stdout)
+    assert wert == "Instruct: Given a question, retrieve memory entries that answer it\nQuery: "
+    assert "\\n" not in wert
+
+
 def test_embed_texts_kappt_lange_texte():
     """Ein einzelner ueberlanger Text riss den ganzen Backfill-Chunk mit (llama.cpp
     antwortet mit 500 statt still zu kuerzen wie fastembed)."""
@@ -225,4 +323,5 @@ def test_embed_texts_kappt_lange_texte():
 
 
 if __name__ == "__main__":
-    {"dim_change": _scenario_dim_change, "fail_soft": _scenario_fail_soft}[sys.argv[1]]()
+    {"dim_change": _scenario_dim_change, "fail_soft": _scenario_fail_soft,
+     "model_change": _scenario_model_change}[sys.argv[1]]()

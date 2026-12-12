@@ -150,6 +150,8 @@ EMBED_HTTP_MODEL=embed                   # Modellname, der an EMBED_URL geschick
 # über den "models"-Block in setup-config.json (Web-UI /models) oder die Env-Variablen
 # AI_REM_LLM_MODEL / CLEANUP_LLM_MODEL / EMBED_HTTP_MODEL — Env gewinnt; an Clients via /api/client-config verteilt.
 EMBED_THRESHOLD=                         # Cosine-Schwelle; leer = Default je Backend (0.45 in-process, 0.50 extern)
+EMBED_QUERY_PREFIX=                      # Präfix vor Suchanfragen ("\n" = Zeilenumbruch), z. B. für harrier
+EMBED_PASSAGE_PREFIX=                    # Präfix vor gespeicherten Texten; bei den meisten Modellen leer
 EMBED_MAX_CHARS=2000                     # Text vor dem Embedden kappen (llama.cpp lehnt zu lange Eingaben ab, statt zu kürzen)
 AI_REM_TAG=latest-slim                   # Default: latest-slim vom Docker Hub (deploy.sh = `compose pull`). Andere Tags sind die manuelle Ausnahme fuer lokale Builds (DEPLOY_BUILD=1)
 EMBED_BACKEND=local                      # Nur beim lokalen Bauen (deploy.sh mit DEPLOY_BUILD=1): muss zum Tag passen (external = -slim)
@@ -171,9 +173,29 @@ Ist der externe Endpoint nicht erreichbar, werden Einträge ohne Vektor gespeich
 die Suche funktioniert lexikalisch weiter — der Backfill holt die fehlenden Vektoren
 nach, beim Start, stündlich (`EMBED_RECONCILE_SEC`) und am Ende des Nightly-Laufs.
 
-Ein Backendwechsel ändert die Vektor-Dimension (384 ↔ 1024) und macht gespeicherte
-Vektoren bedeutungslos. Der Server erkennt das beim nächsten Backfill und rechnet
-**alle** Vektoren neu — ohne manuelle Migration, in beide Richtungen.
+Vektoren zweier Modelle sind nicht vergleichbar. ai-rem merkt sich, welches Modell sie
+gerechnet hat (`kg.db.embed-model.json` neben der Datenbank), und rechnet beim nächsten
+Backfill **alle** Vektoren neu, sobald sich die Dimension oder dieses Modell ändert, ohne
+manuelle Migration, in beide Richtungen. Als Modell gilt, was der Endpoint im
+Antwort-Header `x-litellm-model-name` meldet (LiteLLM-Router). So fällt ein Modellwechsel
+hinter einem neutralen Gruppennamen auch bei gleicher Dimension auf; ohne diesen Header
+zählt der konfigurierte Modellname (`EMBED_HTTP_MODEL`, in-process `EMBED_MODEL`).
+
+**Beispiel `harrier-oss-v1-270m`** (640 Dimensionen, z. B. per llama.cpp hinter einem
+Router): Suchanfragen brauchen eine Anweisung, gespeicherte Texte keine.
+
+```bash
+EMBED_HTTP_MODEL=<Gruppe oder Modellname>
+EMBED_QUERY_PREFIX="Instruct: Given a question, retrieve memory entries (notes, decisions, solutions, references) that answer it\nQuery: "
+EMBED_THRESHOLD=0.58
+```
+
+Die Anführungszeichen schützen das Leerzeichen am Ende. `\n` wird beim Start zum echten Zeilenumbruch. Die Kosinuswerte verteilen sich anders
+als bei `bge-m3`; 0,58 ist an einem echten Bestand kalibriert (umformulierte Fragen:
+richtige Treffer ab 0,56, je Anfrage etwa so viele semantische Kandidaten wie `bge-m3`
+bei 0,50), am eigenen Bestand nachprüfen. Der Präfix zählt in `EMBED_MAX_CHARS` mit, sehr
+lange Anfragen werden also etwas früher gekappt. Plan und Messwerte:
+[`docs/superpowers/plans/2026-12-09-embed-harrier.md`](docs/superpowers/plans/2026-12-09-embed-harrier.md).
 
 > **Hinweis (Speicher):** Ohne `LADYBUG_BUFFER_POOL_SIZE_MB` dimensioniert die Datenbank
 > ihren Buffer-Pool auf ~80 % des **Host**-RAMs und ignoriert das Container-`mem_limit`.

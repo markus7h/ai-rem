@@ -3727,10 +3727,17 @@ EMBED_MODEL = os.getenv("EMBED_MODEL", "sentence-transformers/paraphrase-multili
 # fremde Paare bei 0.21–0.65 (p95 0.48). Darum 0.50: die Suche ist lexik-first, die
 # semantischen Treffer fuellen nur auf — ein Kandidat zu viel kostet weniger als ein
 # verpasster.
+# harrier-oss-v1-270m (640 Dim, mit Query-Praefix) streut hoeher: am selben Bestand
+# lagen richtige Paare bei 0.56–0.80, fremde p95 0.54. 0.58 liefert je Anfrage etwa so
+# viele semantische Kandidaten wie bge-m3 bei 0.50 und behaelt 39 von 40 richtigen.
+# Gilt nicht als Default: EMBED_THRESHOLD beim Umstellen setzen.
 EMBED_THRESHOLD = float(os.getenv("EMBED_THRESHOLD") or (0.50 if EMBED_URL else 0.45))
 # Nur e5/nomic brauchen "query: "/"passage: "-Präfixe; MiniLM/jina ohne → Default leer.
-EMBED_QUERY_PREFIX = os.getenv("EMBED_QUERY_PREFIX", "")
-EMBED_PASSAGE_PREFIX = os.getenv("EMBED_PASSAGE_PREFIX", "")
+# Harrier verlangt vor Suchanfragen "Instruct: <Aufgabe>\nQuery: " mit echtem
+# Zeilenumbruch. Aus .env/Compose kommt "\n" meist als zwei Zeichen an, darum
+# wird es hier in einen Umbruch uebersetzt.
+EMBED_QUERY_PREFIX = os.getenv("EMBED_QUERY_PREFIX", "").replace("\\n", "\n")
+EMBED_PASSAGE_PREFIX = os.getenv("EMBED_PASSAGE_PREFIX", "").replace("\\n", "\n")
 EMBED_THREADS = int(os.getenv("EMBED_THREADS", "2"))  # onnxruntime-Threads zähmen (shared host)
 # Backfill-Chunkgröße. Ein Vollbatch über alle Entities riss den Container nach
 # einem Restore (Modell + 500+ Texte über mem_limit, Writes über den Buffer-Pool).
@@ -3752,6 +3759,14 @@ EMBED_RECONCILE_SEC = int(os.getenv("EMBED_RECONCILE_SEC", "3600"))
 
 _embed_model = None
 _embed_model_lock = threading.Lock()
+# Welches Modell die letzte HTTP-Antwort wirklich gerechnet hat. Ein Router wie
+# LiteLLM nennt es im Header x-litellm-model-name, auch wenn der Client nur einen
+# neutralen Gruppennamen schickt. Leer = Endpoint sagt es nicht.
+_embed_served_model = ""
+# Neben kg.db: mit welchem Modell (und Passagen-Praefix) die gespeicherten Vektoren
+# entstanden sind. Vektoren gehen nie in Backups/Exports, sie leben und sterben mit
+# kg.db; darum gehoert die Kennung daneben und nicht ins Backup-Verzeichnis.
+_EMBED_IDENT_FILE = DB_PATH + ".embed-model.json"
 _embed_matrix = None        # numpy (N, D), L2-normalisiert
 _embed_names: list = []
 _embed_meta: dict = {}
@@ -3800,9 +3815,12 @@ def _embed_http(texts: list[str]) -> list:
         EMBED_URL,
         data=json.dumps({"input": texts, "model": _models_cfg()["embed"]}).encode(),
         headers=headers, method="POST")
+    global _embed_served_model
     try:
         with urllib.request.urlopen(req, timeout=EMBED_HTTP_TIMEOUT) as r:
             data = json.loads(r.read().decode())["data"]
+            _embed_served_model = (getattr(r, "headers", None) or {}).get(
+                "x-litellm-model-name") or ""
     except urllib.error.HTTPError as e:
         # Der eigentliche Grund steht im Body ("input too large", Modell unbekannt,
         # …), nicht im Statuscode — sonst steht im Log nur "HTTP Error 500".
@@ -3986,36 +4004,79 @@ def _semantic_hits(query: str, context: str = "", limit: int = 10) -> list[dict]
         return []
 
 
-def _embed_reset_on_dim_change() -> None:
-    """Nach einem Backend-Wechsel alle Vektoren einmal verwerfen, damit der Backfill
-    sie neu rechnet.
+def _embed_ident() -> dict:
+    """Kennung der Vektoren, die das Backend gerade liefert. Nur sinnvoll direkt nach
+    einem Embed-Aufruf: der Header der letzten HTTP-Antwort nennt das echte Modell.
+    Ohne Header (anderer Betreiber, llama-server direkt) zaehlt der konfigurierte
+    Name, in-process EMBED_MODEL. Der Passagen-Praefix gehoert dazu, weil er die
+    gespeicherten Vektoren veraendert; der Query-Praefix nicht."""
+    if EMBED_URL:
+        model = _embed_served_model or _models_cfg()["embed"]
+    else:
+        model = EMBED_MODEL
+    return {"model": model, "passage_prefix": EMBED_PASSAGE_PREFIX}
 
-    fastembed/MiniLM liefert 384 Dimensionen, bge-m3 ueber EMBED_URL 1024 — die
-    Cosine-Aehnlichkeit zwischen beiden ist bedeutungslos, und ein Mix aus beiden
-    laesst `matrix @ qv` gar nicht erst durchlaufen. Der Vergleich laeuft ueber die
-    tatsaechliche Dimension statt ueber einen gespeicherten Backend-Namen: das deckt
-    auch einen blossen Modellwechsel innerhalb desselben Backends ab.
 
-    Reihenfolge ist kritisch: erst die neue Dimension erfolgreich ermitteln, dann
-    loeschen. Andernfalls raeumt ein Ausfall des externen Dienstes die Vektoren aus
-    der DB, ohne neue rechnen zu koennen.
+def _embed_ident_load() -> dict | None:
+    try:
+        with open(_EMBED_IDENT_FILE, encoding="utf-8") as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return None
+
+
+def _embed_ident_save(ident: dict) -> None:
+    tmp = _EMBED_IDENT_FILE + ".tmp"
+    with open(tmp, "w", encoding="utf-8") as f:
+        json.dump(ident, f)
+    os.replace(tmp, _EMBED_IDENT_FILE)
+
+
+def _embed_reset_on_model_change() -> None:
+    """Nach einem Modell- oder Backend-Wechsel alle Vektoren einmal verwerfen, damit
+    der Backfill sie neu rechnet.
+
+    Vektoren zweier Modelle sind nicht vergleichbar. Ein Dimensionswechsel (MiniLM
+    384, bge-m3 1024, harrier 640) laesst `matrix @ qv` gar nicht erst laufen; ein
+    Wechsel bei GLEICHER Dimension mischte dagegen still zwei Vektorraeume. Darum
+    zaehlen beide Signale: die Dimension der Probe und die gespeicherte Kennung
+    (_embed_ident). Fehlt die Kennung (Bestand von vor dieser Version), wird die
+    aktuelle uebernommen, ein Reset gibt es dann nur bei anderer Dimension.
+
+    Reihenfolge ist kritisch: erst die Probe erfolgreich rechnen, dann loeschen.
+    Andernfalls raeumt ein Ausfall des externen Dienstes die Vektoren aus der DB,
+    ohne neue rechnen zu koennen.
     """
     rows = _rows(db_exec(
         "MATCH (e:Entity) WHERE e.embedding IS NOT NULL AND e.embedding <> '' "
         "RETURN e.embedding LIMIT 1"))
     if not rows:
+        # Leerer Bestand (frisch, nach Restore/Rebuild): eine alte Kennung gilt nicht
+        # mehr. Die neue schreibt der Backfill mit seinem ersten Chunk.
+        try:
+            os.remove(_EMBED_IDENT_FILE)
+        except OSError:
+            pass
         return
     try:
         have = len(json.loads(rows[0][0]))
     except (json.JSONDecodeError, TypeError):
         return  # kaputter Eintrag — dafuer ist _graph_invariants zustaendig
     want = len(_embed_texts(["dimensions-probe"], EMBED_PASSAGE_PREFIX)[0])
-    if have == want:
+    ident, stored = _embed_ident(), _embed_ident_load()
+    if have == want and stored in (None, ident):
+        if stored is None:
+            _embed_ident_save(ident)
         return
-    log.warning("Embedding-Dimension geaendert (%d → %d) — alle Vektoren werden neu "
-                "berechnet.", have, want)
+    if have != want:
+        log.warning("Embedding-Dimension geaendert (%d → %d) — alle Vektoren werden neu "
+                    "berechnet.", have, want)
+    else:
+        log.warning("Embedding-Modell geaendert (%s → %s) — alle Vektoren werden neu "
+                    "berechnet.", stored, ident)
     db_exec("MATCH (e:Entity) SET e.embedding = ''")
     _invalidate_embed_cache()
+    _embed_ident_save(ident)
 
 
 def _hat_vektor(eid: str) -> bool:
@@ -4072,7 +4133,7 @@ def _embed_backfill(alle: bool = False) -> None:
                   size, KG_MAX_MB, free, KG_MIN_FREE_MB, KG_REBUILD_MB)
         return
     try:
-        _embed_reset_on_dim_change()
+        _embed_reset_on_model_change()
         rows = _rows(db_exec(
             "MATCH (e:Entity) WHERE (e.embedding IS NULL OR e.embedding = '') "
             "RETURN e.id, e.name, e.descr"))
@@ -4088,6 +4149,8 @@ def _embed_backfill(alle: bool = False) -> None:
                 chunk = portion[i:i + EMBED_BACKFILL_CHUNK]
                 vecs = _embed_texts([_embed_payload(nm, descr or "") for _, nm, descr in chunk],
                                     EMBED_PASSAGE_PREFIX)
+                if _embed_ident_load() is None:
+                    _embed_ident_save(_embed_ident())
                 for (eid, _nm, _d), v in zip(chunk, vecs):
                     db_exec("MATCH (e:Entity {id:$id}) SET e.embedding = $emb",
                             {"id": eid, "emb": json.dumps([round(float(x), 6) for x in v])})
