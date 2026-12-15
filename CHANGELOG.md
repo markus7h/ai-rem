@@ -15,6 +15,8 @@ German).
 
 ## [Unreleased]
 
+## [1.24.4] – 2026-12-15
+
 ### Changed
 
 - **Login-Seite nennt den passenden Nutzer (#302):** ein erfolgreicher Login setzt
@@ -1702,7 +1704,8 @@ the new instance recomputes them.
 - Compose network moved to IPv6 (`fd00:24:9:68::/64`, routed) (#76) and dual-stack
   bind instead of `uvicorn(host=…)`, with `HOST` now defaulting to `::` (#75).
 
-[Unreleased]: https://github.com/markus7h/ai-rem/compare/v1.24.3...HEAD
+[Unreleased]: https://github.com/markus7h/ai-rem/compare/v1.24.4...HEAD
+[1.24.4]: https://github.com/markus7h/ai-rem/compare/v1.24.3...v1.24.4
 [1.24.3]: https://github.com/markus7h/ai-rem/compare/v1.24.2...v1.24.3
 [1.24.2]: https://github.com/markus7h/ai-rem/compare/v1.24.1...v1.24.2
 [1.24.1]: https://github.com/markus7h/ai-rem/compare/v1.24.0...v1.24.1
