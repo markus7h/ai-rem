@@ -15,6 +15,15 @@ German).
 
 ## [Unreleased]
 
+### Changed
+
+- **Login-Seite nennt den passenden Nutzer (#302):** ein erfolgreicher Login setzt
+  einen ein Jahr gültigen Geräte-Marker `ai_rem_known_device` (ohne `HttpOnly`, er
+  meldet sich nicht an — das Session-Cookie bleibt `HttpOnly`). Tippt danach jemand
+  einen falschen Token ein, steht statt "Falscher Token." "Token für „<nutzer>“
+  eingeben". Das Eingabefeld behält `autofill`, der Browser kann den Token also
+  weiterhin speichern.
+
 ## [1.24.3] – 2026-12-12
 
 ### Added
