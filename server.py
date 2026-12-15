@@ -403,6 +403,13 @@ def _ui_session_value(token: str) -> str:
     return f"{h}.{sig}"
 
 
+# Merkt sich ein Geraet, nachdem jemand dort den Token eingetippt hat, ein Jahr.
+# Der Marker meldet NICHT an (das Session-Cookie bleibt HttpOnly), er erspart nur das
+# Suchen: die Login-Seite nennt den Namen, dessen Token hierher gehoert.
+_KNOWN_DEVICE_COOKIE = "ai_rem_known_device"
+_KNOWN_DEVICE_TTL = 365 * 24 * 3600
+
+
 def _user_for_cookie(value: str) -> str:
     if _UI_SESSION_VALUE and hmac.compare_digest(value, _UI_SESSION_VALUE):
         return AI_REM_ADMIN_USER
@@ -2324,13 +2331,24 @@ async def login_post(request: Request) -> Response:
     form = urllib.parse.parse_qs(body)
     token = form.get("token", [""])[0]
     next_url = form.get("next", [""])[0]
+    known = request.cookies.get(_KNOWN_DEVICE_COOKIE, "")
     if _user_for_token(token):
         resp = RedirectResponse(_safe_next(next_url), status_code=302)
         resp.set_cookie(
             _UI_COOKIE, _ui_session_value(token), max_age=_UI_COOKIE_TTL,
-            path="/", httponly=True, secure=True, samesite="lax",  # Strict verwirft das Cookie bei Links von fremden Seiten → ständig Login
+            path="/", httponly=True, secure=True,
+            samesite="lax",  # Strict verwirft das Cookie bei Links von fremden Seiten → ständig Login
         )
+        # Geraet ein Jahr lang merken: mit Marker zeigt die Login-Seite den Namen,
+        # dessen Token hierher gehoert — statt nur "Falscher Token.".
+        if not known:
+            resp.set_cookie(_KNOWN_DEVICE_COOKIE, _user_for_token(token),
+                            max_age=_KNOWN_DEVICE_TTL, path="/", secure=True,
+                            samesite="lax")
         return resp
+    if known:
+        return Response(content=_login_page(f"Token für „{known}“ eingeben.", next_url),
+                        media_type="text/html", status_code=401)
     await asyncio.sleep(0.5)  # milde Brute-Force-Bremse (Token hat 256 Bit Entropie)
     return Response(
         content=_login_page("Falscher Token.", next_url),

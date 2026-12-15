@@ -32,6 +32,17 @@ def _scenario() -> None:
         "/login", data={"token": "admin-token"}, follow_redirects=False)
     assert r.status_code == 302 and "samesite=lax" in r.headers["set-cookie"].lower(), r.headers
 
+    # Geraet gemerkt: der erfolgreiche Login setzt den Marker, damit die Login-Seite
+    # beim naechsten Mal den Nutzernamen nennt (kein "Falscher Token." ins Leere).
+    devs = [v for v in r.headers.get_list("set-cookie") if v.startswith(f"{server._KNOWN_DEVICE_COOKIE}=")]
+    assert len(devs) == 1 and f"Max-Age={server._KNOWN_DEVICE_TTL}" in devs[0], r.headers
+    assert "httponly" not in devs[0].lower(), "Marker muss im Browser lesbar sein"
+    who, _, _ = devs[0].partition("=")[2].partition(";")
+    r = TestClient(app, base_url="https://testserver", headers=xff,
+                   cookies={server._KNOWN_DEVICE_COOKIE: who}).post(
+        "/login", data={"token": "vertippt"}, follow_redirects=False)
+    assert r.status_code == 401 and who in r.text, "Marker nennt den passenden Nutzer"
+
     # anna koppeln: nur der Admin darf für einen anderen Nutzer freigeben
     s = anon.post("/api/pair/start", json={"device": "annas-laptop"}).json()
     # Unbekannter Name: erst Rückfrage (409), angelegt wird erst mit create_user
