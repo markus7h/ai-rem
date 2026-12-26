@@ -72,6 +72,25 @@ def test_auto_memory_status_nur_wenn_hook_registriert(tmp_path):
         sc.SETTINGS, sc.results[:] = orig, []
 
 
+def test_settings_sync_erzwingt_nur_auto_memory(tmp_path, monkeypatch):
+    """#289: eigene Modell-/Theme-Wahl bleibt, Fehlendes kommt aus der Vorlage."""
+    st = tmp_path / "settings.json"
+    st.write_text(json.dumps({"model": "sonnet", "theme": "dark ✓", "autoMemoryEnabled": True},
+                             ensure_ascii=False), encoding="utf-8")
+    monkeypatch.setattr(sc, "SETTINGS", str(st))
+    monkeypatch.setattr(sc, "TEMPLATE", str(st))  # muss nur existieren
+    monkeypatch.setattr(sc, "TMPL", {"general": {
+        "model": "opus", "theme": "auto", "autoMemoryEnabled": False, "useAutoModeDuringPlan": True}})
+    monkeypatch.setattr(sc, "results", [])
+    sc.check_and_sync_settings()
+    got = json.loads(st.read_text(encoding="utf-8"))
+    assert (got["model"], got["theme"]) == ("sonnet", "dark ✓")
+    assert got["autoMemoryEnabled"] is False and got["useAutoModeDuringPlan"] is True
+    sc.results.clear()
+    sc.check_and_sync_settings()
+    assert sc.results == ["settings ✓"]
+
+
 def test_fehler_marker_ist_rotes_x():
     """Fehlgeschlagene Checks muessen ❌ tragen — ✗ geht in der Statuszeile unter."""
     assert "\u2717" not in _src, "Fehler-Marker in system-check.py: ❌ statt ✗"

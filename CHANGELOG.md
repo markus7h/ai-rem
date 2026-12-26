@@ -17,6 +17,11 @@ German).
 
 ### Fixed
 
+- **Eigene Modell- und Theme-Wahl übersteht den Sessionstart (#289):** `system-check.py`
+  setzte `model`, `theme` und die Auto-Mode-Schalter bei jedem Start auf die Vorlage
+  zurück. Jetzt setzt der Hook sie nur, wenn sie fehlen, so wie das Setup.
+  `autoMemoryEnabled: false` bleibt erzwungen. Der Hook liest und schreibt
+  `settings.json` außerdem immer als UTF-8.
 - **mykeyvault-Plugin ohne gebauten MCP (#290):** nennt die `setup-config` nur eine
   `vault_url`, baut das Setup den MCP jetzt aus dem Standard-Repo. Das Plugin
   `mykeyvault` wird nur noch installiert, wenn der Build da ist; sonst greift der

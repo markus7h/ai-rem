@@ -21,6 +21,9 @@ halten: **Auto-Memory** (Session → Graph), **Nightly-Cleanup** (Dedup/Archivie
 > oder fehlt die Freigabe, wird er sofort angestoßen (`SMB ↻`), und Claude bekommt den
 > Hinweis, bei Dateifehlern `smb_automount mode=reconnect` aufzurufen. Das opencode-Plugin
 > stößt ihn beim Laden an.
+> Der Settings-Check ergänzt fehlende Permissions und Deny-Regeln und erzwingt nur
+> `autoMemoryEnabled: false`. `model`, `theme` und die übrigen `general`-Werte aus
+> `settings-template.json` setzt er nur, wenn sie fehlen; die eigene Wahl bleibt.
 
 ---
 
