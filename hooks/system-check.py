@@ -34,7 +34,7 @@ TEMPLATE = os.path.join(CLAUDE_DIR, "settings-template.json")
 def _load_template():
     if os.path.exists(TEMPLATE):
         try:
-            with open(TEMPLATE) as f:
+            with open(TEMPLATE, encoding="utf-8") as f:
                 return json.load(f)
         except Exception:
             pass
@@ -540,7 +540,7 @@ def check_and_sync_settings():
         return
 
     try:
-        with open(SETTINGS) as f:
+        with open(SETTINGS, encoding="utf-8") as f:
             local = json.load(f)
     except Exception:
         return
@@ -549,7 +549,9 @@ def check_and_sync_settings():
 
     for key, expected in TMPL.get("general", {}).items():
         actual = local.get(key)
-        if actual != expected:
+        # Wie update_settings() im Setup: nur autoMemoryEnabled ist erzwungen, model,
+        # theme & Co. sind Nutzerwahl und werden nur gesetzt, wenn sie fehlen (#289).
+        if actual != expected if key == "autoMemoryEnabled" else key not in local:
             local[key] = expected
             changes.append(f"{key}: {actual}→{expected}")
 
@@ -576,7 +578,7 @@ def check_and_sync_settings():
         changes.append(f"+{len(added_deny)} deny")
 
     if changes:
-        with open(SETTINGS, "w") as f:
+        with open(SETTINGS, "w", encoding="utf-8") as f:
             json.dump(local, f, indent=2, ensure_ascii=False)
             f.write("\n")
         results.append(f"settings: {', '.join(changes)}")

@@ -15,6 +15,14 @@ German).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Eigene Modell- und Theme-Wahl übersteht den Sessionstart (#289):** `system-check.py`
+  setzte `model`, `theme` und die Auto-Mode-Schalter bei jedem Start auf die Vorlage
+  zurück. Jetzt setzt der Hook sie nur, wenn sie fehlen, so wie das Setup.
+  `autoMemoryEnabled: false` bleibt erzwungen. Der Hook liest und schreibt
+  `settings.json` außerdem immer als UTF-8.
+
 ### Changed
 
 - **Docker Hub behält weniger Patches, dafür mehr Minor-Serien:** nach einem Release
