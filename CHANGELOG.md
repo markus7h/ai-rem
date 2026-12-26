@@ -15,6 +15,13 @@ German).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Windows: `ai-rem doctor`/`update` stürzen nicht mehr an UTF-8-Zeichen ab (#291):**
+  die CLI schreibt stdout/stderr immer als UTF-8, statt auf einer cp1252-Konsole am
+  ersten `✓` abzubrechen. Setup und Hooks lesen Subprozess-Ausgaben ebenfalls als
+  UTF-8. `PYTHONIOENCODING=utf-8` ist nicht mehr nötig.
+
 ### Changed
 
 - **Docker Hub behält weniger Patches, dafür mehr Minor-Serien:** nach einem Release

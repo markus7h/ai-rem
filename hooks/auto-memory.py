@@ -201,6 +201,7 @@ def main():
     # Erst die md-Fallback-Queue nachziehen (no-op wenn Ollama down / Queue leer).
     try:
         subprocess.run(_cli_cmd(cli, "catchup"), capture_output=True, text=True,
+                       encoding="utf-8", errors="replace",
                        timeout=CATCHUP_TIMEOUT_S)
     except Exception:
         pass
@@ -213,7 +214,8 @@ def main():
     try:
         proc = subprocess.run(
             _cli_cmd(cli, *ingest_args),
-            capture_output=True, text=True, timeout=TIMEOUT_S,
+            capture_output=True, text=True, encoding="utf-8", errors="replace",
+            timeout=TIMEOUT_S,
         )
         if proc.returncode != 0:
             _log_error(
