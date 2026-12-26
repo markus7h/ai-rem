@@ -15,6 +15,13 @@ German).
 
 ## [Unreleased]
 
+### Changed
+
+- **Docker Hub behält weniger Patches, dafür mehr Minor-Serien:** nach einem Release
+  bleiben `latest`, die aktuelle Version, ihr Vorgänger-Patch und der neueste Patch
+  der letzten drei Minor-Serien, jeweils samt `-slim`. Bisher waren es bis zu drei
+  Vorgänger-Patches, aber nur zwei Minor-Serien.
+
 ## [1.24.4] – 2026-12-15
 
 ### Changed
