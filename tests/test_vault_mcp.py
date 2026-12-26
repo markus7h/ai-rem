@@ -140,3 +140,22 @@ def test_ohne_vault_entry_hinweis_auf_update(cli, monkeypatch, tmp_path, capsys)
         cli.cmd_vault_mcp(c, None)
     assert e.value.code == 1
     assert "ai-rem update" in capsys.readouterr().err
+
+
+def test_doctor_vault_status(cli, monkeypatch, tmp_path):
+    """#290: Build und Erreichbarkeit getrennt melden, ohne Token im Request."""
+    import io
+    seen = []
+    monkeypatch.setattr(cli.urllib.request, "urlopen",
+                        lambda url, timeout=None: seen.append(url) or io.BytesIO(b"{}"))
+    out = cli._vault_status("https://vault.test/")
+    assert seen == ["https://vault.test/health"]
+    assert "erreichbar ✓" in out and "ai-rem update --force" in out
+
+    def weg(url, timeout=None):
+        raise OSError("timed out")
+
+    _write_entry(tmp_path)
+    monkeypatch.setattr(cli.urllib.request, "urlopen", weg)
+    out = cli._vault_status("https://vault.test")
+    assert "✗ nicht erreichbar (timed out)" in out and "MCP gebaut ✓" in out

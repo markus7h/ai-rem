@@ -99,6 +99,8 @@ def test_reminder_mit_mykeyvault_registriert(setup):
     ({"mykeyvault": {"http": {"url": "http://v/mcp"}}}, False),
     ({"tools": {"stdio": {"repo": "r"}}}, False),
     ({"mykeyvault": {"stdio": {"repo": "r"}}}, True),
+    ({"mykeyvault": {"vault_url": "http://v"}}, True),
+    ({"mykeyvault": {"http": {"url": "http://v/mcp"}}}, False),
     ({"tools": {"stdio": {"registry_url": "http://reg"}}}, True),
 ])
 def test_needs_node_builds(setup, reg, need):

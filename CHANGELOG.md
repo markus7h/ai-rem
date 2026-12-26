@@ -15,6 +15,14 @@ German).
 
 ## [Unreleased]
 
+### Fixed
+
+- **mykeyvault-Plugin ohne gebauten MCP (#290):** nennt die `setup-config` nur eine
+  `vault_url`, baut das Setup den MCP jetzt aus dem Standard-Repo. Das Plugin
+  `mykeyvault` wird nur noch installiert, wenn der Build da ist; sonst greift der
+  HTTP-Fallback. `ai-rem doctor` zeigt in einer Zeile `Vault:`, ob der Vault erreichbar
+  und der MCP gebaut ist.
+
 ### Changed
 
 - **Docker Hub behält weniger Patches, dafür mehr Minor-Serien:** nach einem Release
