@@ -15,26 +15,28 @@ German).
 
 ## [Unreleased]
 
+## [1.24.5] – 2026-12-27
+
 ### Fixed
 
-- **Eigene Modell- und Theme-Wahl übersteht den Sessionstart (#289):** `system-check.py`
+- **Eigene Modell- und Theme-Wahl übersteht den Sessionstart (#289, #312):** `system-check.py`
   setzte `model`, `theme` und die Auto-Mode-Schalter bei jedem Start auf die Vorlage
   zurück. Jetzt setzt der Hook sie nur, wenn sie fehlen, so wie das Setup.
   `autoMemoryEnabled: false` bleibt erzwungen. Der Hook liest und schreibt
   `settings.json` außerdem immer als UTF-8.
-- **mykeyvault-Plugin ohne gebauten MCP (#290):** nennt die `setup-config` nur eine
+- **mykeyvault-Plugin ohne gebauten MCP (#290, #311):** nennt die `setup-config` nur eine
   `vault_url`, baut das Setup den MCP jetzt aus dem Standard-Repo. Das Plugin
   `mykeyvault` wird nur noch installiert, wenn der Build da ist; sonst greift der
   HTTP-Fallback. `ai-rem doctor` zeigt in einer Zeile `Vault:`, ob der Vault erreichbar
   und der MCP gebaut ist.
-- **Windows: `ai-rem doctor`/`update` stürzen nicht mehr an UTF-8-Zeichen ab (#291):**
+- **Windows: `ai-rem doctor`/`update` stürzen nicht mehr an UTF-8-Zeichen ab (#291, #310):**
   die CLI schreibt stdout/stderr immer als UTF-8, statt auf einer cp1252-Konsole am
   ersten `✓` abzubrechen. Setup und Hooks lesen Subprozess-Ausgaben ebenfalls als
   UTF-8. `PYTHONIOENCODING=utf-8` ist nicht mehr nötig.
 
 ### Changed
 
-- **Docker Hub behält weniger Patches, dafür mehr Minor-Serien:** nach einem Release
+- **Docker Hub behält weniger Patches, dafür mehr Minor-Serien (#309):** nach einem Release
   bleiben `latest`, die aktuelle Version, ihr Vorgänger-Patch und der neueste Patch
   der letzten drei Minor-Serien, jeweils samt `-slim`. Bisher waren es bis zu drei
   Vorgänger-Patches, aber nur zwei Minor-Serien.
@@ -1728,7 +1730,8 @@ the new instance recomputes them.
 - Compose network moved to IPv6 (`fd00:24:9:68::/64`, routed) (#76) and dual-stack
   bind instead of `uvicorn(host=…)`, with `HOST` now defaulting to `::` (#75).
 
-[Unreleased]: https://github.com/markus7h/ai-rem/compare/v1.24.4...HEAD
+[Unreleased]: https://github.com/markus7h/ai-rem/compare/v1.24.5...HEAD
+[1.24.5]: https://github.com/markus7h/ai-rem/compare/v1.24.4...v1.24.5
 [1.24.4]: https://github.com/markus7h/ai-rem/compare/v1.24.3...v1.24.4
 [1.24.3]: https://github.com/markus7h/ai-rem/compare/v1.24.2...v1.24.3
 [1.24.2]: https://github.com/markus7h/ai-rem/compare/v1.24.1...v1.24.2
