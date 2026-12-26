@@ -849,7 +849,8 @@ def cmd_vault_mcp(c: MCPClient, a):
     entry = os.path.expanduser(load_client_cfg().get("vault_entry") or "")
     if not entry or not os.path.isfile(entry):
         sys.stderr.write("ai-rem: mykeyvault-MCP nicht gebaut (vault_entry fehlt in "
-                         f"{CLIENT_JSON}) — `ai-rem update --force` holt ihn nach\n")
+                         f"{CLIENT_JSON}) — `ai-rem update --force` baut ihn "
+                         "(braucht git, npm und node >= 18)\n")
         sys.exit(1)
     if not shutil.which("node"):
         sys.stderr.write("ai-rem: node nicht im PATH — mykeyvault-MCP braucht node >= 18\n")
@@ -1032,6 +1033,19 @@ def cmd_uninstall(c: MCPClient, a):
     _run_setup(c.base_url, "--uninstall", *_client_arg(a.client))
 
 
+def _vault_status(url: str) -> str:
+    """Lokaler Build und Netzweg zum Vault: ohne das eine ist das Plugin rot, ohne das
+    andere laeuft jeder Aufruf in einen Timeout (#290)."""
+    entry = os.path.expanduser(load_client_cfg().get("vault_entry") or "")
+    mcp = "MCP gebaut ✓" if os.path.isfile(entry) else "MCP nicht gebaut → ai-rem update --force"
+    try:
+        with urllib.request.urlopen(url.rstrip("/") + "/health", timeout=5):
+            net = "erreichbar ✓"
+    except Exception as e:
+        net = f"✗ nicht erreichbar ({e})"
+    return f"{url} {net} · {mcp}"
+
+
 def cmd_doctor(c: MCPClient, a):
     """Zustand dieses Clients: Server/Version, Ziele mit Drift, Token-Quelle, /mcp."""
     base = c.base_url
@@ -1073,10 +1087,12 @@ def cmd_doctor(c: MCPClient, a):
         print(f"Server:    ✗ {e}")
     rc = c.client_config()
     if rc:
-        print("Config:    /api/client-config ✓ llm_url=%s key %s vault %s" % (
+        print("Config:    /api/client-config ✓ llm_url=%s key %s" % (
             rc.get("llm_url") or "?",
-            "✓" if rc.get("llm_api_key") else "–",
-            "✓" if rc.get("vault_url") and rc.get("vault_token") else "–"))
+            "✓" if rc.get("llm_api_key") else "–"))
+        # Ohne Einfluss auf ok: --fix kann einen fehlenden Netzweg nicht reparieren.
+        if rc.get("vault_url"):
+            print("Vault:     " + _vault_status(rc["vault_url"]))
     elif c.server_too_old:
         print("Config:    ✗ Server < 1.7 (kein /api/client-config) — LLM-Key/Vault nur per Env")
     elif c.token_rejected:
@@ -1364,6 +1380,12 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main():
+    # Windows-Konsole (cp850/cp1252) wuerde sonst an ✓/⚠ scheitern (#291).
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:
+            pass
     args = build_parser().parse_args()
     client = MCPClient(endpoint=args.endpoint)
     try:

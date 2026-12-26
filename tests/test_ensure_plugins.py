@@ -17,13 +17,16 @@ def _load():
     return mod
 
 
-def _setup(tmp_path, monkeypatch, install_ok):
+def _setup(tmp_path, monkeypatch, install_ok, vault_built=True):
     mod = _load()
     home = tmp_path / ".claude"
     home.mkdir()
     settings = home / "settings.json"
     settings.write_text(json.dumps({"enabledPlugins": {}}))
     monkeypatch.setattr(mod, "CLAUDE_HOME", str(home))
+    client = tmp_path / "client.json"
+    client.write_text(json.dumps({"vault_entry": str(settings) if vault_built else ""}))
+    monkeypatch.setattr(mod, "CLIENT_JSON", str(client))
     calls = []
 
     def fake_run(cmd, timeout=120, capture=True, cwd=None):
@@ -52,6 +55,13 @@ def test_installs_missing_plugins(tmp_path, monkeypatch):
     servers = {"ai-rem": {}, "mykeyvault": {}, "tools": {}}
     mod.drop_plugin_duplicates(servers)
     assert list(servers) == ["tools"]
+
+
+def test_mykeyvault_nur_mit_gebautem_mcp(tmp_path, monkeypatch):
+    # #290: ohne Build bliebe das Plugin rot und verdeckte den HTTP-Fallback.
+    mod, calls = _setup(tmp_path, monkeypatch, install_ok=True, vault_built=False)
+    mod.ensure_plugins("claude")
+    assert mod.plugin_enabled("ai-rem") and not mod.plugin_enabled("mykeyvault")
 
 
 def test_install_failure_keeps_fallback(tmp_path, monkeypatch):

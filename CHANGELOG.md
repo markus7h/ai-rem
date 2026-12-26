@@ -22,6 +22,15 @@ German).
   zurück. Jetzt setzt der Hook sie nur, wenn sie fehlen, so wie das Setup.
   `autoMemoryEnabled: false` bleibt erzwungen. Der Hook liest und schreibt
   `settings.json` außerdem immer als UTF-8.
+- **mykeyvault-Plugin ohne gebauten MCP (#290):** nennt die `setup-config` nur eine
+  `vault_url`, baut das Setup den MCP jetzt aus dem Standard-Repo. Das Plugin
+  `mykeyvault` wird nur noch installiert, wenn der Build da ist; sonst greift der
+  HTTP-Fallback. `ai-rem doctor` zeigt in einer Zeile `Vault:`, ob der Vault erreichbar
+  und der MCP gebaut ist.
+- **Windows: `ai-rem doctor`/`update` stürzen nicht mehr an UTF-8-Zeichen ab (#291):**
+  die CLI schreibt stdout/stderr immer als UTF-8, statt auf einer cp1252-Konsole am
+  ersten `✓` abzubrechen. Setup und Hooks lesen Subprozess-Ausgaben ebenfalls als
+  UTF-8. `PYTHONIOENCODING=utf-8` ist nicht mehr nötig.
 
 ### Changed
 
