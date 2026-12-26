@@ -36,7 +36,7 @@ GIT_TIMEOUT_S = 3
 def _git(cwd: str, *args: str) -> str:
     try:
         p = subprocess.run(["git", "-C", cwd, *args], capture_output=True, text=True,
-                           timeout=GIT_TIMEOUT_S)
+                           encoding="utf-8", errors="replace", timeout=GIT_TIMEOUT_S)
     except (OSError, subprocess.SubprocessError):
         return ""
     return p.stdout.strip() if p.returncode == 0 else ""

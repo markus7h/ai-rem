@@ -945,7 +945,8 @@ def _origin_in_process(mod, cwd):
 
 def _origin_via_cli(cli, cwd):
     p = subprocess.run(_cli_cmd(cli, "origin", "--cwd", cwd, "--json"),
-                       capture_output=True, text=True, timeout=ORIGIN_CLI_TIMEOUT)
+                       capture_output=True, text=True, encoding="utf-8", errors="replace",
+                       timeout=ORIGIN_CLI_TIMEOUT)
     return json.loads(p.stdout) if p.returncode == 0 and p.stdout.strip() else {}
 
 
