@@ -75,9 +75,9 @@ def test_update_flag_ueberspringt_den_bootstrap(monkeypatch, tmp_path):
     # migrate_secrets gehoert dazu: ein Update von < 1.7 muss die Klartext-Tokens
     # einsammeln — nach install_cli, weil der Keychain-Code aus lib/ kommt.
     assert gerufen == ["installed_targets", "load_setup_config", "choose_mcp_endpoint",
-                       "install_cli", "link_cli", "migrate_secrets", "write_settings_template",
-                       "install_hooks", "update_settings", "install_commands",
-                       "record_client"]
+                       "install_cli", "link_cli", "migrate_secrets", "record_client",
+                       "write_settings_template", "install_hooks", "update_settings",
+                       "install_commands"]
 
 
 def test_link_cli_legt_symlink(tmp_path, monkeypatch):

@@ -343,7 +343,11 @@ def ensure_plugins(claude):
     mcpServers-Weg als Fallback — plugin_enabled() bleibt dann False."""
     if not claude:
         return
-    missing = [n for n in PLUGIN_SERVERS if not plugin_enabled(n)]
+    # mykeyvault nur mit gebautem MCP: sonst bliebe das Plugin dauerhaft rot und
+    # verdeckte den HTTP-Fallback in ~/.claude.json (#290).
+    vault_built = os.path.isfile(os.path.expanduser(load_client_cfg().get('vault_entry') or ''))
+    missing = [n for n in PLUGIN_SERVERS
+               if not plugin_enabled(n) and (n != 'mykeyvault' or vault_built)]
     try:
         listed = run([claude, 'plugin', 'marketplace', 'list'], timeout=60)
         if listed.returncode != 0:
@@ -829,12 +833,22 @@ def _build_node_mcp(repo, install_dir, entry, subdir, label):
     return ''
 
 
+def mykeyvault_stdio(setup_cfg):
+    """Build-Angaben fuer den mykeyvault-MCP, {} = kein Build. Nennt der Server nur
+    eine vault_url, gilt das Standard-Repo (#290)."""
+    reg = ((setup_cfg or {}).get('mcp_register') or {}).get('mykeyvault') or {}
+    stdio = reg.get('stdio') or {}
+    if not stdio.get('repo') and reg.get('vault_url'):
+        stdio = dict(stdio, repo='https://github.com/markus7h/mykeyvault.git')
+    return stdio
+
+
 def needs_node_builds(setup_cfg):
-    """True, wenn mcp_register einen Build verlangt: mykeyvault.stdio (lokaler
+    """True, wenn mcp_register einen Build verlangt: mykeyvault_stdio() (lokaler
     Vault-MCP) oder tools.stdio.registry_url (tools-registry). Nur dann braucht
     das Setup node/npm/git."""
     reg = setup_cfg.get('mcp_register') or {}
-    return bool(((reg.get('mykeyvault') or {}).get('stdio'))
+    return bool(mykeyvault_stdio(setup_cfg)
                 or ((reg.get('tools') or {}).get('stdio') or {}).get('registry_url'))
 
 
@@ -851,8 +865,8 @@ def build_tools_mcp(setup_cfg):
 
 def build_mykeyvault_mcp(setup_cfg):
     # mykeyvault-MCP lokal bauen (stdio, voller Funktionsumfang). '' wenn kein
-    # stdio-Block konfiguriert oder Build fehlschlaegt -> HTTP-Fallback greift.
-    stdio = setup_cfg.get('mcp_register', {}).get('mykeyvault', {}).get('stdio', {})
+    # stdio-Block/vault_url konfiguriert oder Build fehlschlaegt -> HTTP-Fallback greift.
+    stdio = mykeyvault_stdio(setup_cfg)
     if not stdio.get('repo'):
         return ''
     return _build_node_mcp(stdio['repo'],
@@ -866,7 +880,7 @@ def mykeyvault_deps_stale(setup_cfg):
     # node_modules: nach einem git pull ohne npm install startet der Build sonst mit
     # ERR_MODULE_NOT_FOUND (SDK-v2-Umstieg), obwohl dist/index.js existiert.
     # shortcut: mtime-Vergleich statt Inhalt, reicht weil git pull die Lock-Datei neu schreibt.
-    stdio = ((setup_cfg or {}).get('mcp_register') or {}).get('mykeyvault', {}).get('stdio') or {}
+    stdio = mykeyvault_stdio(setup_cfg)
     if not stdio.get('repo'):
         return False
     d = os.path.join(os.path.expanduser(stdio.get('install_dir') or os.path.join('~', 'Code', 'mykeyvault')),
@@ -2125,7 +2139,7 @@ def update_only(targets):
     vault_entry = load_client_cfg().get('vault_entry') or ''
     new_vault_entry = None
     why = ''
-    if (((setup_cfg or {}).get('mcp_register') or {}).get('mykeyvault') or {}).get('stdio'):
+    if mykeyvault_stdio(setup_cfg):
         if not os.path.isfile(os.path.expanduser(vault_entry)):
             why = 'fehlt'
         elif mykeyvault_deps_stale(setup_cfg):
@@ -2134,6 +2148,8 @@ def update_only(targets):
         print('--- mykeyvault-MCP %s — wird gebaut ---' % why)
         new_vault_entry = build_mykeyvault_mcp(setup_cfg) or None
         vault_entry = new_vault_entry or vault_entry
+    # Vor update_claude(): ensure_plugins() liest den vault_entry aus client.json.
+    record_client(mcp_endpoint, targets, setup_cfg, vault_entry=new_vault_entry)
     if 'claude' in targets:
         update_claude(setup_cfg, mcp_endpoint)
     if 'opencode' in targets:
@@ -2142,7 +2158,6 @@ def update_only(targets):
         update_opencode(vault_entry if os.path.isfile(os.path.expanduser(vault_entry)) else '')
     if 'generic' in targets:
         install_generic(mcp_endpoint)
-    record_client(mcp_endpoint, targets, setup_cfg, vault_entry=new_vault_entry)
     selftest_token()
     print('')
     print('Fertig. Clients neu starten - Hooks und Plugins werden nur beim Start geladen.')
