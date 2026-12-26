@@ -1380,6 +1380,12 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main():
+    # Windows-Konsole (cp850/cp1252) wuerde sonst an ✓/⚠ scheitern (#291).
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:
+            pass
     args = build_parser().parse_args()
     client = MCPClient(endpoint=args.endpoint)
     try:

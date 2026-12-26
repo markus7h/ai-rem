@@ -289,6 +289,7 @@ def run(cmd, timeout=120, capture=True, cwd=None):
     # stdin=DEVNULL: ssh liest sonst vom Terminal und schluckt Zeilen, die der User
     # nach dem Setup-Befehl gleich mit eingefuegt hat (die liefen dann nie).
     return subprocess.run(cmd, capture_output=capture, text=True,
+                          encoding='utf-8', errors='replace',
                           timeout=timeout, cwd=cwd, stdin=subprocess.DEVNULL)
 
 
