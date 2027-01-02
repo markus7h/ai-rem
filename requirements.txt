@@ -5,7 +5,7 @@
 # (uv/pip-compile) erst nachrüsten, wenn ein Transitiv-Bump real beißt.
 fastmcp==4.2.7
 ladybug==0.23.1
-numpy==2.5.5
+numpy==2.6.0
 cryptography==51.0.1
 # JWT-Prüfung für den optionalen OAuth-Modus (kam bisher transitiv über mcp).
 pyjwt[crypto]==2.15.1
